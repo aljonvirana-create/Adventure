@@ -4803,105 +4803,148 @@ const THREE: any = (window as any).THREE;
       updateHUD(); renderMarket(); renderBag();
     }
 
-    // ---------- Market (requirement-gated permanent gear) ----------
+    // ---------- Market (tabbed, sorted, minimalist permanent gear & deals) ----------
+    let marketTab = 'deals'; // 'deals' | 'gear' | 'mounts' | 'exchange'
     function renderMarket() {
       const list = document.getElementById('marketList');
       if (!list) return;
       if (player.dailyClaimed.day !== dayNumber) player.dailyClaimed = { day: dayNumber, ids: [] };
+      const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
       const deals = getDailyDeals(dayNumber);
+      const dealIds = new Set(deals.map(d => d.id));
       const missingText = (costObj, emberNeed = 0) => {
         const miss = [];
         Object.entries(costObj || {}).forEach(([k, v]) => {
           const diff = Number(v) - Number(player[k] || 0);
-          if (diff > 0) miss.push(`${diff} ${k}`);
+          if (diff > 0) miss.push(`${diff} ${cap(k)}`);
         });
         const eDiff = Number(emberNeed || 0) - Number(player.embers || 0);
-        if (eDiff > 0) miss.push(`${eDiff} embers`);
-        return miss.length ? `Need ${miss.join(' + ')} more` : 'Ready to buy';
+        if (eDiff > 0) miss.push(`${eDiff} Ember`);
+        return miss.length ? `Need ${miss.join(', ')}` : 'Ready';
       };
-      const dealHtml = `<div class="recipe-row" style="display:block; padding:14px 16px;">
-        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:10px; font-weight:800; letter-spacing:0.14em; color:#a7b8ad; text-transform:uppercase;">
-          <span>Day ${dayNumber} Deals</span>
-          <span style="color:#e3b959;">${player.wood} W · ${player.stone} S · ${player.fangs} F · ${player.silk} Sk · ${player.embers} E</span>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;">
-          ${deals.map(d => {
-            const it = MARKET_ITEMS.find(m => m.id === d.id);
-            const active = !!activeDealFor(d.id);
-            return `<span class="deal-tag" style="${active ? '' : 'opacity:0.4;'}">${it.name} −${d.pct}%</span>`;
-          }).join('')}
-        </div>
+      const formatCost = (costObj, emberNeed = 0) => {
+        const parts = Object.entries(costObj || {})
+          .filter(([, v]) => Number(v) > 0)
+          .map(([k, v]) => `${v} ${cap(k)}`);
+        if (emberNeed > 0) parts.push(`${emberNeed} Ember`);
+        return parts.join(' · ');
+      };
+      const resStrip = `<div class="mkt-resources">
+        <span class="mkt-res-pill"><b>${player.wood || 0}</b>Wood</span>
+        <span class="mkt-res-pill"><b>${player.stone || 0}</b>Stone</span>
+        <span class="mkt-res-pill"><b>${player.fangs || 0}</b>Fang</span>
+        <span class="mkt-res-pill"><b>${player.silk || 0}</b>Silk</span>
+        <span class="mkt-res-pill amber"><b>${player.embers || 0}</b>Ember</span>
       </div>`;
-      const itemHtml = MARKET_ITEMS.map(it => {
+      const tabsHtml = `<div class="mkt-tabs" role="tablist">
+        ${[['deals', 'Deals'], ['gear', 'Gear'], ['mounts', 'Mounts'], ['exchange', 'Exchange']].map(([id, label]) =>
+          `<button type="button" role="tab" aria-selected="${marketTab === id}" class="mkt-tab${marketTab === id ? ' active' : ''}" data-mkt-tab="${id}">${label}</button>`
+        ).join('')}
+      </div>`;
+
+      const renderItemRow = (it) => {
         const owned = isMarketItemOwned(player, it.id);
         const lvlOk = player.level >= it.reqLevel;
         const cost = marketCostFor(it);
         const afford = canAffordCost(player, cost);
         const deal = activeDealFor(it.id);
-        const costTxt = Object.entries(cost).map(([k, v]) => `${v} ${k}`).join(' + ');
         const canBuy = !owned && lvlOk && afford;
-        const reqTxt = owned ? 'Owned — bonus active' : !lvlOk ? `Requires Lv ${it.reqLevel}+` : !afford ? missingText(cost) : 'Ready to buy';
-        const reqColor = owned || canBuy ? '#e3b959' : '#e0544e';
-        return `
-        <div class="recipe-row${canBuy ? ' can-craft' : ''}">
-          <div style="display:flex; gap:14px; align-items:center; min-width:0;">
-            <span style="font-size:26px;">${it.icon}</span>
-            <div style="min-width:0;">
-              <div style="font-size:13px; font-weight:750; color:#f3f1ea;">${it.name}${deal ? `<span class="deal-tag">−${deal.pct}%</span>` : ''}</div>
-              <div style="font-size:11.5px; color:#a7b8ad; line-height:1.45; margin-top:2px;">${it.desc} • Lv ${it.reqLevel}+ • ${costTxt}</div>
-              <div style="font-size:11px; font-weight:700; margin-top:5px; color:${reqColor};">${reqTxt}</div>
+        const costTxt = formatCost(cost);
+        const statusTxt = owned ? '' : !lvlOk ? `Lv ${it.reqLevel} required` : !afford ? missingText(cost) : costTxt;
+        const statusCls = canBuy ? 'ok' : (!owned ? 'miss' : '');
+        const btnLabel = owned ? 'Owned' : (!lvlOk ? `Lv ${it.reqLevel}` : 'Buy');
+        return `<div class="mkt-row${canBuy ? ' ready' : ''}${owned ? ' owned' : ''}">
+          <div class="mkt-row-left">
+            <div class="mkt-icon">${it.icon}</div>
+            <div class="mkt-info">
+              <div class="mkt-title">${it.name}${deal ? `<span class="deal-tag">−${deal.pct}%</span>` : ''}</div>
+              <div class="mkt-meta">${it.desc}</div>
+              ${owned ? '' : `<div class="mkt-status ${statusCls}">${statusTxt}${canBuy ? '' : (lvlOk ? ` · ${costTxt}` : '')}</div>`}
             </div>
           </div>
-          <button class="craft-btn" data-market-id="${it.id}" ${canBuy ? '' : 'disabled'}>${owned ? 'Owned' : 'Buy'}</button>
+          <button type="button" class="mkt-btn${canBuy ? ' primary' : ''}" data-market-id="${it.id}" ${canBuy ? '' : 'disabled'}>${btnLabel}</button>
         </div>`;
-      }).join('');
-      const chestCanMats = (player.mysticGear || []).length < MYSTIC_GEAR_CAP && canAffordCost(player, MYSTERY_CHEST_MATS);
-      const chestCanEmbers = (player.mysticGear || []).length < MYSTIC_GEAR_CAP && player.embers >= MYSTERY_CHEST_EMBER_COST;
-      const chestHtml = `<div class="recipe-row${chestCanMats || chestCanEmbers ? ' can-craft' : ''}">
-        <div style="display:flex; gap:14px; align-items:center; min-width:0;">
-          <span style="font-size:26px;">🎁</span>
-          <div style="min-width:0;">
-            <div style="font-size:13px; font-weight:750; color:#f3f1ea;">Mystery Chest <span style="color:#93a89c; font-weight:700;">${(player.mysticGear || []).length} / ${MYSTIC_GEAR_CAP}</span></div>
-            <div style="font-size:11.5px; color:#a7b8ad; line-height:1.45; margin-top:2px;">Roll a Common→Mythic accessory with random +HP / +dmg / +speed</div>
-            <div style="font-size:11px; font-weight:700; margin-top:5px; color:#93a89c;">6 Wood + 6 Stone + 1 Fang + 1 Silk · or ${MYSTERY_CHEST_EMBER_COST} Embers</div>
-          </div>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:6px;">
-          <button class="craft-btn" data-chest="mats" ${chestCanMats ? '' : 'disabled'}>Roll</button>
-          <button class="craft-btn" data-chest="embers" ${chestCanEmbers ? '' : 'disabled'}>${MYSTERY_CHEST_EMBER_COST} E</button>
-        </div>
-      </div>`;
-      const mountsHtml = `<div style="font-size:10px; font-weight:800; letter-spacing:0.16em; color:#a7b8ad; text-transform:uppercase; margin-top:16px;">Mounts · Press G to Ride</div>` +
-        MOUNT_DEFS.map(mt => {
-          const owned = (player.ownedMounts || []).includes(mt.id);
-          const active = player.activeMount === mt.id;
-          const lvlOk = player.level >= mt.reqLevel;
-          const afford = canAffordMount(player, mt);
-          const canBuy = !owned && lvlOk && afford;
-          const costTxt = formatMountCost(mt);
-          const reqTxt = owned ? (active ? 'Equipped — press G to ride' : 'Owned') : !lvlOk ? `Requires Lv ${mt.reqLevel}+` : !afford ? missingText(mt.cost, mt.emberCost) : 'Ready to buy';
-          const reqColor = owned || canBuy ? '#e3b959' : '#e0544e';
-          return `
-          <div class="recipe-row${canBuy ? ' can-craft' : ''}">
-            <div style="display:flex; gap:14px; align-items:center; min-width:0;">
-              <span style="font-size:26px;">${mt.icon}</span>
-              <div style="min-width:0;">
-                <div style="font-size:13px; font-weight:750; color:#f3f1ea;">${mt.name}</div>
-                <div style="font-size:11.5px; color:#a7b8ad; line-height:1.45; margin-top:2px;">${mt.desc} • Lv ${mt.reqLevel}+ • ${costTxt}</div>
-                <div style="font-size:11px; font-weight:700; margin-top:5px; color:${reqColor};">${reqTxt}</div>
+      };
+
+      const sortMarketItems = (items) => [...items].sort((a, b) => {
+        const rank = (it) => {
+          if (isMarketItemOwned(player, it.id)) return 3;
+          const lvlOk = player.level >= it.reqLevel;
+          if (lvlOk && canAffordCost(player, marketCostFor(it))) return 0;
+          if (lvlOk) return 1;
+          return 2;
+        };
+        const ra = rank(a), rb = rank(b);
+        return ra !== rb ? ra - rb : a.reqLevel - b.reqLevel;
+      });
+
+      let bodyHtml = '';
+      if (marketTab === 'deals') {
+        const dealItems = sortMarketItems(MARKET_ITEMS.filter(it => dealIds.has(it.id)));
+        bodyHtml = `<div class="mkt-section-label">Day ${dayNumber} Discounts</div>
+          <div class="mkt-items">${dealItems.map(renderItemRow).join('')}</div>`;
+      } else if (marketTab === 'gear') {
+        bodyHtml = `<div class="mkt-items">${sortMarketItems(MARKET_ITEMS).map(renderItemRow).join('')}</div>`;
+      } else if (marketTab === 'mounts') {
+        bodyHtml = `<div class="mkt-section-label">Press G to mount</div><div class="mkt-items">` +
+          MOUNT_DEFS.map(mt => {
+            const owned = (player.ownedMounts || []).includes(mt.id);
+            const active = player.activeMount === mt.id;
+            const lvlOk = player.level >= mt.reqLevel;
+            const afford = canAffordMount(player, mt);
+            const canBuy = !owned && lvlOk && afford;
+            const costTxt = formatCost(mt.cost, mt.emberCost);
+            const statusTxt = owned ? (active ? 'Equipped' : 'Ready to equip') : !lvlOk ? `Lv ${mt.reqLevel} required` : !afford ? missingText(mt.cost, mt.emberCost) : costTxt;
+            const btnLabel = owned ? (active ? 'Active' : 'Equip') : (!lvlOk ? `Lv ${mt.reqLevel}` : 'Buy');
+            const btnCls = canBuy ? ' primary' : (owned && !active ? ' ghost-amber' : '');
+            return `<div class="mkt-row${canBuy ? ' ready' : ''}">
+              <div class="mkt-row-left">
+                <div class="mkt-icon">${mt.icon}</div>
+                <div class="mkt-info">
+                  <div class="mkt-title">${mt.name}</div>
+                  <div class="mkt-meta">${mt.desc}</div>
+                  <div class="mkt-status ${canBuy || active ? 'ok' : (!owned ? 'miss' : '')}">${statusTxt}</div>
+                </div>
+              </div>
+              <button type="button" class="mkt-btn${btnCls}" data-mount-id="${mt.id}" ${(owned && active) || (!owned && !canBuy) ? 'disabled' : ''}>${btnLabel}</button>
+            </div>`;
+          }).join('') + `</div>`;
+      } else {
+        const chestFull = (player.mysticGear || []).length >= MYSTIC_GEAR_CAP;
+        const chestCanMats = !chestFull && canAffordCost(player, MYSTERY_CHEST_MATS);
+        const chestCanEmbers = !chestFull && player.embers >= MYSTERY_CHEST_EMBER_COST;
+        bodyHtml = `<div class="mkt-section-label">Mystery Chest · ${(player.mysticGear || []).length}/${MYSTIC_GEAR_CAP}</div>
+          <div class="mkt-row${chestCanMats || chestCanEmbers ? ' ready' : ''}">
+            <div class="mkt-row-left">
+              <div class="mkt-icon">🎁</div>
+              <div class="mkt-info">
+                <div class="mkt-title">Mystery Accessory</div>
+                <div class="mkt-meta">Random +HP / +Damage / +Speed</div>
+                <div class="mkt-status">6 Wood · 6 Stone · 1 Fang · 1 Silk</div>
               </div>
             </div>
-            <button class="craft-btn" data-mount-id="${mt.id}" ${owned && active ? 'disabled' : (owned || canBuy) ? '' : 'disabled'}>${owned ? (active ? 'Active' : 'Equip') : 'Buy'}</button>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <button type="button" class="mkt-btn${chestCanMats ? ' primary' : ''}" data-chest="mats" ${chestCanMats ? '' : 'disabled'}>Roll</button>
+              <button type="button" class="mkt-btn${chestCanEmbers ? ' ghost-amber' : ''}" data-chest="embers" ${chestCanEmbers ? '' : 'disabled'}>${MYSTERY_CHEST_EMBER_COST} Ember</button>
+            </div>
+          </div>
+          <div class="mkt-section-label" style="margin-top:8px;">Convert to Embers</div>
+          <div class="mkt-convert-grid">
+            ${CONVERT_ROWS.map(c => {
+              const can = canAffordCost(player, c.cost);
+              return `<button type="button" class="mkt-convert-btn" data-convert="${c.id}" ${can ? '' : 'disabled'}>${c.name}</button>`;
+            }).join('')}
           </div>`;
-        }).join('');
-      const convertHtml = `<div style="font-size:10px; font-weight:800; letter-spacing:0.16em; color:#a7b8ad; text-transform:uppercase; margin-top:16px;">Salvage & Convert</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
-          ${CONVERT_ROWS.map(c => {
-            const can = canAffordCost(player, c.cost);
-            return `<button class="save-ghost-btn" data-convert="${c.id}" ${can ? '' : 'disabled style="opacity:0.4;"'}>${c.name}</button>`;
-          }).join('')}
-        </div>`;
-      list.innerHTML = dealHtml + itemHtml + mountsHtml + chestHtml + convertHtml;
+      }
+
+      list.innerHTML = resStrip + tabsHtml + bodyHtml;
+      list.querySelectorAll('[data-mkt-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          marketTab = btn.dataset.mktTab || 'deals';
+          AudioSys.click();
+          renderMarket();
+        });
+      });
       list.querySelectorAll('[data-mount-id]').forEach(btn => {
         btn.addEventListener('click', () => {
           const mt = findMountDef(btn.dataset.mountId);

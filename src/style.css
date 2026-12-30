@@ -1224,6 +1224,188 @@
 }
 
 /* Modular Build Mode slim bar (hidden during normal play) */
+#marketModal .market-card {
+  max-width: 500px;
+  padding: 24px 24px 20px;
+  gap: 14px;
+}
+#marketList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: min(64vh, 520px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+#marketList::-webkit-scrollbar { display: none; }
+.mkt-resources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mkt-res-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(243, 241, 234, 0.05);
+  border: 1px solid rgba(243, 241, 234, 0.09);
+  font-size: 11px;
+  font-weight: 650;
+  color: #a7b8ad;
+  white-space: nowrap;
+}
+.mkt-res-pill b {
+  color: #f3f1ea;
+  font-weight: 750;
+  margin-right: 3px;
+}
+.mkt-res-pill.amber b { color: #e3b959; }
+.mkt-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(13, 21, 18, 0.65);
+  border: 1px solid rgba(243, 241, 234, 0.08);
+}
+.mkt-tab {
+  min-height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #93a89c;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+.mkt-tab:hover { color: #f3f1ea; }
+.mkt-tab.active {
+  background: rgba(227, 185, 89, 0.16);
+  color: #e3b959;
+  box-shadow: inset 0 0 0 1px rgba(227, 185, 89, 0.38);
+}
+.mkt-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mkt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(243, 241, 234, 0.035);
+  border: 1px solid rgba(243, 241, 234, 0.08);
+}
+.mkt-row.ready {
+  background: rgba(227, 185, 89, 0.06);
+  border-color: rgba(227, 185, 89, 0.38);
+}
+.mkt-row.owned { opacity: 0.58; }
+.mkt-row-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+.mkt-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(13, 21, 18, 0.7);
+  border: 1px solid rgba(243, 241, 234, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+.mkt-info { min-width: 0; }
+.mkt-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #f3f1ea;
+}
+.mkt-meta {
+  font-size: 11.5px;
+  color: #a7b8ad;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mkt-status {
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-top: 4px;
+  color: #93a89c;
+}
+.mkt-status.miss { color: #e0544e; }
+.mkt-status.ok { color: #e3b959; }
+.mkt-btn {
+  min-width: 68px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 241, 234, 0.14);
+  background: rgba(243, 241, 234, 0.06);
+  color: #a7b8ad;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+.mkt-btn.primary {
+  background: #e3b959;
+  border-color: #e3b959;
+  color: #0d1512;
+}
+.mkt-btn.primary:hover { background: #efd07c; }
+.mkt-btn.ghost-amber {
+  background: rgba(227, 185, 89, 0.14);
+  border-color: rgba(227, 185, 89, 0.45);
+  color: #e3b959;
+}
+.mkt-btn:disabled { cursor: default; opacity: 0.5; }
+.mkt-convert-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mkt-convert-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(243, 241, 234, 0.12);
+  background: rgba(243, 241, 234, 0.04);
+  color: #f3f1ea;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.mkt-convert-btn:hover:not(:disabled) {
+  border-color: rgba(227, 185, 89, 0.5);
+  color: #e3b959;
+}
+.mkt-convert-btn:disabled { opacity: 0.4; cursor: default; }
+.mkt-section-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #93a89c;
+  margin-top: 4px;
+}
+
 #buildBar {
   position: fixed;
   bottom: 92px;
@@ -1302,6 +1484,8 @@
   background: rgba(224, 84, 78, 0.16);
 }
 @media (orientation: landscape) and (max-height: 560px), (pointer: coarse) and (orientation: landscape) {
+  #marketModal .market-card { padding: 16px 18px; gap: 10px; }
+  #marketList { max-height: 56vh; }
   #buildBar {
     bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px);
     max-width: min(560px, calc(100vw - 248px));

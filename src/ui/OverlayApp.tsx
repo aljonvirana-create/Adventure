@@ -1254,13 +1254,10 @@ function GameModals() {
 
       {/* Market Modal */}
       <div id="marketModal" className="hidden">
-        <div className="modal-card glass">
+        <div className="modal-card glass market-card">
           <div className="hud-row">
             <div>
               <h2 style={{ fontSize: 20, fontWeight: 800, color: '#f3f1ea' }}>Market</h2>
-              <p style={{ fontSize: 12, color: '#a7b8ad', lineHeight: 1.55, marginTop: 4 }}>
-                Permanent gear, mounts &amp; daily deals.
-              </p>
             </div>
             <button id="closeMarketBtn" className="icon-btn" aria-label="Close">
               <CloseIcon />
