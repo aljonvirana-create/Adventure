@@ -1,0 +1,12 @@
+node_modules
+dist
+data
+.git
+.gitignore
+__pycache__
+*.pyc
+csharp-unity
+wildbound-2d.html
+wildbound-gemini-original.html
+*.md
+tests

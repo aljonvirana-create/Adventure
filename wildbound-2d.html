@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WILDBOUND: Lost in the Deep Forest</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #08120e;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+    .font-title { font-family: 'Cinzel', serif; }
+
+    /* Animated golden pulsing button */
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 18px rgba(245, 158, 11, 0.55), 0 0 40px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255,255,255,0.5); }
+      50% { box-shadow: 0 0 28px rgba(251, 191, 36, 0.9), 0 0 60px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255,255,255,0.7); }
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 50%, #b45309 100%);
+      animation: pulseGold 2.4s infinite ease-in-out;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover {
+      transform: translateY(-2px) scale(1.03);
+      filter: brightness(1.12);
+    }
+    .btn-gold:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-slow { animation: floatSlow 3.5s ease-in-out infinite; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% center; }
+      100% { background-position: 200% center; }
+    }
+    .title-shimmer {
+      background: linear-gradient(90deg, #fef08a 0%, #f59e0b 30%, #fffbeb 50%, #d97706 70%, #fef08a 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 5s linear infinite;
+      filter: drop-shadow(0 4px 16px rgba(245, 158, 11, 0.4));
+    }
+
+    .glass-panel {
+      background: rgba(10, 22, 18, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .hud-glass {
+      background: rgba(9, 19, 16, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Custom scrollbar for craft modal */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.5); border-radius: 99px; }
+
+    .upgrade-glow {
+      animation: pulseGold 1.8s infinite ease-in-out;
+      border-color: #fbbf24 !important;
+    }
+
+    .hotbar-slot {
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .hotbar-slot.active {
+      border-color: #fbbf24;
+      background: rgba(245, 158, 11, 0.22);
+      transform: translateY(-4px);
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+    }
+
+    /* D-pad button styling */
+    .touch-btn {
+      background: rgba(15, 30, 24, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      backdrop-filter: blur(6px);
+    }
+    .touch-btn:active {
+      background: rgba(245, 158, 11, 0.35);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MAIN GAME CANVAS (Always fills screen, renders Login bg before start) -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- ==================== LOGIN / WELCOME SCREEN ==================== -->
+  <div id="loginScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 transition-opacity duration-700">
+    <!-- Decorative subtle vignette -->
+    <div class="pointer-events-none fixed inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/75"></div>
+
+    <div class="relative z-10 w-full max-w-md flex flex-col items-center text-center gap-5">
+      <!-- Realm Status Pill -->
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-400/35 text-emerald-200 text-xs font-semibold tracking-wider uppercase shadow-lg">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>Forest Realm • Online</span>
+      </div>
+
+      <!-- Title Banner -->
+      <div class="float-slow">
+        <div class="text-xs sm:text-sm tracking-[0.38em] text-amber-300/90 font-semibold uppercase mb-1">
+          A Survival Adventure
+        </div>
+        <h1 class="font-title text-5xl sm:text-6xl font-black tracking-wider title-shimmer leading-none">
+          WILDBOUND
+        </h1>
+        <div class="mt-2 flex items-center justify-center gap-3 text-amber-100/80 text-xs sm:text-sm font-medium tracking-widest uppercase">
+          <span class="h-[1px] w-8 bg-gradient-to-r from-transparent to-amber-400/70"></span>
+          <span>Lost in the Deep Forest</span>
+          <span class="h-[1px] w-8 bg-gradient-to-l from-transparent to-amber-400/70"></span>
+        </div>
+      </div>
+
+      <!-- Glassmorphic Login Panel -->
+      <div class="glass-panel w-full rounded-2xl p-6 flex flex-col gap-4">
+        <!-- Player Identity / Perk Badge -->
+        <div class="flex items-center justify-between gap-3 bg-black/30 rounded-xl p-3 border border-white/10">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-500/30 to-emerald-600/30 border border-amber-400/40 flex items-center justify-center text-2xl shadow-inner">
+              🧭
+            </div>
+            <div class="text-left">
+              <div class="text-xs text-amber-300 font-bold uppercase tracking-wider">Starting Class</div>
+              <div class="text-sm font-semibold text-white">Survivor <span class="text-xs text-emerald-300 font-normal">(+10% Gather Speed)</span></div>
+            </div>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-400/30 text-[11px] font-bold text-amber-200">
+            LV. 1
+          </div>
+        </div>
+
+        <!-- Name Input -->
+        <div class="text-left">
+          <label for="playerNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5 ml-1">
+            Hero Name
+          </label>
+          <input
+            id="playerNameInput"
+            type="text"
+            maxlength="16"
+            placeholder="Enter your survivor name..."
+            class="w-full px-4 py-3 rounded-xl bg-black/45 border border-amber-400/30 text-white placeholder-slate-400 text-sm font-semibold focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 transition"
+          />
+        </div>
+
+        <!-- Start Game Button -->
+        <button
+          id="startGameBtn"
+          class="btn-gold w-full py-3.5 rounded-xl font-title font-black text-base sm:text-lg tracking-widest text-slate-950 uppercase cursor-pointer mt-1"
+        >
+          Start Game
+        </button>
+
+        <!-- Controls Hint -->
+        <div class="flex items-center justify-center gap-4 text-[11px] text-slate-300/80 pt-1">
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-amber-200 font-bold">WASD</kbd> Move</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-amber-200 font-bold">F</kbd> Action</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-amber-200 font-bold">E</kbd> Eat</span>
+          <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-amber-200 font-bold">U</kbd> Craft</span>
+        </div>
+      </div>
+
+      <div class="text-[11px] text-slate-400/80 tracking-wide">
+        Headphones recommended • Procedural Web Audio SFX
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== IN-GAME HUD ==================== -->
+  <div id="gameHUD" class="hidden fixed inset-0 z-20 pointer-events-none">
+
+    <!-- TOP-LEFT: Player Status Panel -->
+    <div class="fixed top-3 left-3 sm:top-4 sm:left-4 w-56 sm:w-64 hud-glass rounded-2xl p-3 pointer-events-auto">
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div id="hudLevelBadge" class="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 font-black text-sm flex items-center justify-center shadow-md">
+            1
+          </div>
+          <div class="min-w-0">
+            <div id="hudPlayerName" class="text-sm font-bold text-white truncate">Survivor</div>
+            <div id="hudCabinBuff" class="text-[10px] font-semibold text-emerald-300 hidden">🏡 Cabin Buff: 2x EXP</div>
+            <div id="hudToolLabel" class="text-[10px] font-medium text-amber-200/80">Bare Hands</div>
+          </div>
+        </div>
+        <div id="hudDayLabel" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-amber-200">
+          DAY 1
+        </div>
+      </div>
+
+      <!-- HP Bar -->
+      <div class="mb-1.5">
+        <div class="flex justify-between text-[10px] font-semibold mb-0.5">
+          <span class="text-rose-300">HP</span>
+          <span id="hudHpText" class="text-white/90">100 / 100</span>
+        </div>
+        <div class="w-full h-2.5 bg-black/50 rounded-full overflow-hidden border border-white/10">
+          <div id="hudHpBar" class="h-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Hunger Bar -->
+      <div class="mb-1.5">
+        <div class="flex justify-between text-[10px] font-semibold mb-0.5">
+          <span class="text-amber-300">HUNGER</span>
+          <span id="hudHungerText" class="text-white/90">100 / 100</span>
+        </div>
+        <div class="w-full h-2.5 bg-black/50 rounded-full overflow-hidden border border-white/10">
+          <div id="hudHungerBar" class="h-full bg-gradient-to-r from-amber-600 to-yellow-400 transition-all duration-150" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- EXP Bar -->
+      <div>
+        <div class="flex justify-between text-[10px] font-semibold mb-0.5">
+          <span class="text-sky-300">EXP</span>
+          <span id="hudExpText" class="text-white/90">0 / 40</span>
+        </div>
+        <div class="w-full h-2 bg-black/50 rounded-full overflow-hidden border border-white/10">
+          <div id="hudExpBar" class="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT: Quest Tracker & Controls -->
+    <div class="fixed top-3 right-3 sm:top-4 sm:right-4 w-56 sm:w-64 flex flex-col gap-2 pointer-events-auto">
+      <div class="flex items-center justify-end gap-2">
+        <div id="timeBadge" class="hud-glass px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 text-amber-200">
+          <span id="timeIcon">☀️</span>
+          <span id="timeText">Morning</span>
+        </div>
+        <button id="muteBtn" title="Toggle Sound" class="hud-glass w-8 h-8 rounded-xl flex items-center justify-center text-sm hover:bg-white/15 cursor-pointer transition">
+          🔊
+        </button>
+        <button id="restartBtn" title="Restart Game" class="hud-glass w-8 h-8 rounded-xl flex items-center justify-center text-sm hover:bg-white/15 cursor-pointer transition">
+          🔄
+        </button>
+      </div>
+
+      <div class="hud-glass rounded-2xl p-3 border-l-4 border-l-amber-400">
+        <div class="flex items-center justify-between mb-1">
+          <span id="questChapterBadge" class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">Chapter 1</span>
+          <span id="questProgressText" class="text-[10px] font-bold text-emerald-300">0/1</span>
+        </div>
+        <div id="questTitle" class="text-xs font-bold text-white leading-snug mb-1">Find the Sharp Stone</div>
+        <div id="questDesc" class="text-[11px] text-slate-300 leading-tight mb-2">Follow the golden arrow and press F.</div>
+        <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+          <div id="questProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOSS HP BAR (Shown only during Chapter 6 / Alpha Boar fight) -->
+    <div id="bossBarContainer" class="hidden fixed top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-md hud-glass rounded-2xl p-2.5 border border-rose-500/50 pointer-events-none">
+      <div class="flex justify-between items-center mb-1 px-1">
+        <span class="font-title text-xs sm:text-sm font-bold text-rose-300 tracking-wider">🐗 ALPHA FOREST BOAR</span>
+        <span id="bossHpText" class="text-xs font-bold text-white">280 / 280</span>
+      </div>
+      <div class="w-full h-3 bg-black/60 rounded-full overflow-hidden border border-rose-400/40">
+        <div id="bossHpBar" class="h-full bg-gradient-to-r from-red-700 via-rose-500 to-orange-400 transition-all duration-100" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <!-- BOTTOM-CENTER: RPG Hotbar -->
+    <div class="fixed bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 hud-glass rounded-2xl p-2 flex items-center gap-1.5 sm:gap-2 pointer-events-auto shadow-2xl">
+      <!-- Tool 1: Knife/Stone -->
+      <button id="slotKnife" class="hotbar-slot active w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center relative cursor-pointer">
+        <span class="absolute top-0.5 left-1.5 text-[9px] text-slate-400 font-bold">1</span>
+        <span id="slotKnifeIcon" class="text-xl sm:text-2xl">✊</span>
+        <span id="slotKnifeLabel" class="text-[8px] font-bold text-slate-300 uppercase mt-0.5">Hands</span>
+      </button>
+
+      <!-- Tool 2: Axe -->
+      <button id="slotAxe" class="hotbar-slot w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center relative cursor-pointer opacity-45">
+        <span class="absolute top-0.5 left-1.5 text-[9px] text-slate-400 font-bold">2</span>
+        <span class="text-xl sm:text-2xl">🪓</span>
+        <span class="text-[8px] font-bold text-slate-300 uppercase mt-0.5">Axe</span>
+      </button>
+
+      <div class="w-[1px] h-9 bg-white/15 mx-0.5"></div>
+
+      <!-- Food (Fish/Berries) -->
+      <button id="slotFood" title="Eat Food (E)" class="hotbar-slot w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-black/40 border border-white/15 flex flex-col items-center justify-center relative cursor-pointer hover:border-emerald-400">
+        <span class="absolute top-0.5 left-1.5 text-[9px] text-emerald-300 font-bold">E</span>
+        <span class="text-xl sm:text-2xl">🐟</span>
+        <span id="hudFoodCount" class="absolute bottom-0.5 right-1.5 text-[10px] font-black text-white">0</span>
+      </button>
+
+      <!-- Wood -->
+      <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-black/35 border border-white/10 flex flex-col items-center justify-center relative">
+        <span class="text-xl sm:text-2xl">🪵</span>
+        <span id="hudWoodCount" class="absolute bottom-0.5 right-1.5 text-[10px] font-black text-amber-200">0</span>
+      </div>
+
+      <!-- Stone -->
+      <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-black/35 border border-white/10 flex flex-col items-center justify-center relative">
+        <span class="text-xl sm:text-2xl">🪨</span>
+        <span id="hudStoneCount" class="absolute bottom-0.5 right-1.5 text-[10px] font-black text-slate-200">0</span>
+      </div>
+
+      <div class="w-[1px] h-9 bg-white/15 mx-0.5"></div>
+
+      <!-- Upgrade / Craft Button -->
+      <button id="openCraftBtn" class="hotbar-slot px-3 sm:px-4 h-12 sm:h-14 rounded-xl bg-amber-600/25 border border-amber-400/40 flex flex-col items-center justify-center relative cursor-pointer hover:bg-amber-500/35">
+        <span class="absolute top-0.5 left-1.5 text-[9px] text-amber-300 font-bold">U</span>
+        <span class="text-lg sm:text-xl">🔨</span>
+        <span class="text-[9px] font-extrabold text-amber-200 uppercase tracking-wide">Craft</span>
+      </button>
+    </div>
+
+    <!-- ON-SCREEN TOUCH CONTROLS (Shown on small/touch screens) -->
+    <div id="touchControls" class="lg:hidden fixed bottom-20 left-3 right-3 flex items-end justify-between pointer-events-none">
+      <!-- D-Pad -->
+      <div class="grid grid-cols-3 gap-1.5 pointer-events-auto opacity-85">
+        <div></div>
+        <button data-key="w" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg">▲</button>
+        <div></div>
+        <button data-key="a" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg">◀</button>
+        <button data-key="s" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg">▼</button>
+        <button data-key="d" class="touch-btn w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg">▶</button>
+      </div>
+      <!-- Action F Button -->
+      <button id="touchActionBtn" class="pointer-events-auto w-16 h-16 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 border-2 border-amber-200 text-slate-950 font-black text-xl shadow-xl active:scale-90 transition">
+        F
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== STORY DIALOGUE MODAL ==================== -->
+  <div id="storyModal" class="hidden fixed inset-x-0 bottom-20 sm:bottom-24 z-40 px-4 flex justify-center pointer-events-none">
+    <div class="glass-panel pointer-events-auto w-full max-w-xl rounded-2xl p-4 sm:p-5 border border-amber-400/45 shadow-2xl flex gap-3.5 items-start">
+      <div id="storyAvatar" class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-2xl bg-gradient-to-br from-amber-500/30 to-emerald-600/30 border border-amber-400/40 flex items-center justify-center text-3xl shadow-inner">
+        🧙‍♂️
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <div class="flex items-center gap-2">
+            <span id="storyChapter" class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider">Chapter 1</span>
+            <span id="storySpeaker" class="text-xs font-bold text-emerald-300">Forest Guide</span>
+          </div>
+          <button id="storySkipBtn" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">Skip</button>
+        </div>
+        <h3 id="storyTitle" class="font-title text-sm sm:text-base font-bold text-white mb-1">Lost in the Whispering Woods</h3>
+        <p id="storyText" class="text-xs sm:text-sm text-slate-200 leading-relaxed mb-3"></p>
+        <div class="flex justify-end">
+          <button id="storyContinueBtn" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 text-slate-950 text-xs font-extrabold uppercase tracking-wider hover:brightness-110 cursor-pointer shadow-md">
+            Continue →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CRAFT / UPGRADE MODAL ==================== -->
+  <div id="craftModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-5 border border-amber-400/40">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-title text-lg font-bold text-amber-300">Craft & Upgrades</h2>
+          <p class="text-xs text-slate-300">Forge better gear to survive the forest.</p>
+        </div>
+        <button id="closeCraftBtn" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="craftList" class="flex flex-col gap-2.5 max-h-[60vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== VICTORY / GAME OVER MODAL ==================== -->
+  <div id="endModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 text-center border border-amber-400/50">
+      <div id="endIcon" class="text-6xl mb-3">🏆</div>
+      <h2 id="endTitle" class="font-title text-2xl sm:text-3xl font-black title-shimmer mb-2">VICTORY!</h2>
+      <p id="endDesc" class="text-sm text-slate-200 mb-5 leading-relaxed">
+        You conquered the Alpha Forest Boar and claimed the Whispering Woods as your home!
+      </p>
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+        <button id="endContinueBtn" class="btn-gold px-5 py-3 rounded-xl font-title font-black text-sm text-slate-950 uppercase cursor-pointer">
+          Endless Survival
+        </button>
+        <button id="endRestartBtn" class="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm uppercase cursor-pointer">
+          Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    //  WILDBOUND: Lost in the Forest
+    //  Single-file HTML5 Canvas 2D Survival Adventure Game
+    // =========================================================================
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // World Dimensions
+    const WORLD_W = 2400;
+    const WORLD_H = 1800;
+
+    // Audio System (Web Audio API Procedural SFX)
+    const AudioSys = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tone(freq, endFreq, dur, type = 'sine', vol = 0.12) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch (e) {}
+      },
+      click() { this.tone(620, 420, 0.06, 'triangle', 0.09); },
+      swing() { this.tone(360, 120, 0.11, 'sine', 0.08); },
+      chop() { this.tone(140, 55, 0.12, 'sawtooth', 0.12); },
+      stone() { this.tone(920, 480, 0.09, 'triangle', 0.1); },
+      splash() { this.tone(520, 180, 0.18, 'sine', 0.11); },
+      eat() {
+        this.tone(300, 440, 0.07, 'triangle', 0.1);
+        setTimeout(() => this.tone(360, 520, 0.07, 'triangle', 0.1), 85);
+      },
+      build() { this.tone(220, 110, 0.14, 'square', 0.09); },
+      hit() { this.tone(180, 60, 0.14, 'sawtooth', 0.13); },
+      pickup() { this.tone(520, 780, 0.12, 'sine', 0.1); },
+      levelUp() {
+        const notes = [440, 554, 659, 880];
+        notes.forEach((n, i) => setTimeout(() => this.tone(n, n * 1.02, 0.22, 'triangle', 0.12), i * 95));
+      },
+      victory() {
+        const notes = [523, 659, 784, 1046, 784, 1046];
+        notes.forEach((n, i) => setTimeout(() => this.tone(n, n, 0.25, 'triangle', 0.13), i * 130));
+      }
+    };
+
+    // Game State
+    let gameMode = 'login'; // 'login' | 'playing' | 'paused'
+    let playerName = localStorage.getItem('wildbound_name') || 'Survivor';
+    let lastTime = 0;
+    let timeElapsed = 0;
+    let dayTime = 0.25; // 0..1 (0.25 morning, 0.5 noon, 0.78 dusk, 0.9+ night)
+    let dayCount = 1;
+    let screenShake = 0;
+    let endlessMode = false;
+    let bossDefeated = false;
+
+    const camera = { x: WORLD_W / 2, y: WORLD_H / 2 };
+
+    // Input State
+    const keys = {};
+    let pointerDown = false;
+    let storyQueue = [];
+    let currentChapter = 1;
+
+    // Login Background Elements
+    const loginFireflies = Array.from({ length: 45 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 1.5 + Math.random() * 2.5,
+      sp: 0.008 + Math.random() * 0.015,
+      ph: Math.random() * Math.PI * 2
+    }));
+    const loginEmbers = Array.from({ length: 30 }, () => ({
+      x: 0.35 + Math.random() * 0.3,
+      y: 0.7 + Math.random() * 0.3,
+      vx: (Math.random() - 0.5) * 0.02,
+      vy: -(0.04 + Math.random() * 0.06),
+      life: Math.random()
+    }));
+
+    // Entity Arrays
+    let trees = [];
+    let stones = [];
+    let bushes = [];
+    let fishList = [];
+    let particles = [];
+    let floatingTexts = [];
+    let fireflies = [];
+    let flowers = [];
+    let sharpStonePickup = null;
+    let boss = null;
+
+    // Cabin / Sanctuary Blueprint at center
+    const cabin = {
+      x: 1120,
+      y: 860,
+      stage: 0, // 0 = blueprint, 1 = foundation, 2 = walls, 3 = finished cabin
+      progress: 0, // hits toward next stage
+      woodInvested: 0,
+      stoneInvested: 0,
+      smokeTimer: 0
+    };
+
+    // Campfire beside cabin
+    const campfire = { x: 1215, y: 955 };
+
+    // Player Object
+    const player = {
+      x: 1020,
+      y: 960,
+      r: 16,
+      speed: 225,
+      dirX: 1,
+      dirY: 0,
+      angle: 0,
+      hp: 100,
+      maxHp: 100,
+      hunger: 100,
+      maxHunger: 100,
+      exp: 0,
+      expNext: 40,
+      level: 1,
+      wood: 0,
+      stone: 0,
+      food: 0,
+      fishCaught: 0,
+      stonesGathered: 0,
+      activeTool: 1, // 1 = knife/hands, 2 = axe
+      knifeTier: 0, // 0=hands, 1=sharp stone, 2=real knife, 3=hunter blade
+      hasAxe: false,
+      attackCooldown: 0,
+      swingTimer: 0,
+      swingDuration: 0.22,
+      swingAngle: 0,
+      invuln: 0,
+      nearCabin: false
+    };
+
+    // Resize Canvas Responsively
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // River Helper: curves along the east & south side
+    function isWater(x, y) {
+      const eastCurve = 1650 + Math.sin(y * 0.0045) * 110;
+      const southCurve = 1320 + Math.cos(x * 0.004) * 85;
+      if (x > eastCurve && x < eastCurve + 250) return true;
+      if (y > southCurve && y < southCurve + 220 && x > 620) return true;
+      return false;
+    }
+
+    // Generate World
+    function initWorld() {
+      trees = [];
+      stones = [];
+      bushes = [];
+      fishList = [];
+      particles = [];
+      floatingTexts = [];
+      flowers = [];
+      fireflies = [];
+
+      // Reset Player
+      player.x = 1020;
+      player.y = 960;
+      player.hp = 100;
+      player.maxHp = 100;
+      player.hunger = 100;
+      player.exp = 0;
+      player.expNext = 40;
+      player.level = 1;
+      player.wood = 0;
+      player.stone = 0;
+      player.food = 0;
+      player.fishCaught = 0;
+      player.stonesGathered = 0;
+      player.activeTool = 1;
+      player.knifeTier = 0;
+      player.hasAxe = false;
+      player.attackCooldown = 0;
+      player.swingTimer = 0;
+      player.invuln = 0;
+      player.nearCabin = false;
+
+      cabin.stage = 0;
+      cabin.progress = 0;
+      cabin.woodInvested = 0;
+      cabin.stoneInvested = 0;
+      currentChapter = 1;
+      bossDefeated = false;
+      endlessMode = false;
+      dayTime = 0.25;
+      dayCount = 1;
+      boss = null;
+
+      // Chapter 1 Sharp Stone pickup
+      sharpStonePickup = { x: 865, y: 920, r: 16, pulse: 0 };
+
+      // Flowers & pebbles
+      for (let i = 0; i < 160; i++) {
+        const fx = 100 + Math.random() * (WORLD_W - 200);
+        const fy = 100 + Math.random() * (WORLD_H - 200);
+        if (!isWater(fx, fy)) {
+          flowers.push({
+            x: fx, y: fy,
+            color: ['#fef08a', '#fda4af', '#e0f2fe', '#bbf7d0'][Math.floor(Math.random() * 4)],
+            size: 2.5 + Math.random() * 2
+          });
+        }
+      }
+
+      // Pine Trees
+      for (let i = 0; i < 85; i++) {
+        const x = 100 + Math.random() * (WORLD_W - 200);
+        const y = 100 + Math.random() * (WORLD_H - 200);
+        if (isWater(x, y)) continue;
+        if (Math.hypot(x - cabin.x, y - cabin.y) < 230) continue;
+        if (Math.hypot(x - 865, y - 920) < 90) continue;
+        trees.push({
+          x, y,
+          r: 22 + Math.random() * 10,
+          hp: 3, maxHp: 3,
+          shake: 0,
+          swayOffset: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Stones / Boulders
+      for (let i = 0; i < 28; i++) {
+        const x = 150 + Math.random() * (WORLD_W - 300);
+        const y = 150 + Math.random() * (WORLD_H - 300);
+        if (isWater(x, y)) continue;
+        if (Math.hypot(x - cabin.x, y - cabin.y) < 170) continue;
+        stones.push({
+          x, y,
+          r: 18 + Math.random() * 8,
+          hp: 3, maxHp: 3,
+          shake: 0
+        });
+      }
+
+      // Berry Bushes (training targets & snacks)
+      for (let i = 0; i < 26; i++) {
+        const x = 160 + Math.random() * (WORLD_W - 320);
+        const y = 160 + Math.random() * (WORLD_H - 320);
+        if (isWater(x, y)) continue;
+        if (Math.hypot(x - cabin.x, y - cabin.y) < 140) continue;
+        bushes.push({
+          x, y,
+          r: 18,
+          hasBerries: true,
+          respawn: 0,
+          shake: 0
+        });
+      }
+
+      // Swimming Fish in River
+      for (let i = 0; i < 22; i++) {
+        spawnFish();
+      }
+
+      // Ambient Fireflies
+      for (let i = 0; i < 40; i++) {
+        fireflies.push({
+          x: Math.random() * WORLD_W,
+          y: Math.random() * WORLD_H,
+          ph: Math.random() * Math.PI * 2,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.5) * 18
+        });
+      }
+
+      camera.x = player.x;
+      camera.y = player.y;
+      updateHUD();
+    }
+
+    function spawnFish() {
+      for (let tries = 0; tries < 40; tries++) {
+        const isEast = Math.random() < 0.55;
+        let x, y;
+        if (isEast) {
+          y = 180 + Math.random() * 1150;
+          x = 1650 + Math.sin(y * 0.0045) * 110 + 45 + Math.random() * 155;
+        } else {
+          x = 700 + Math.random() * 1000;
+          y = 1320 + Math.cos(x * 0.004) * 85 + 45 + Math.random() * 125;
+        }
+        if (isWater(x, y)) {
+          fishList.push({
+            x, y,
+            angle: Math.random() * Math.PI * 2,
+            speed: 25 + Math.random() * 25,
+            turnTimer: 1 + Math.random() * 2,
+            size: 10 + Math.random() * 5
+          });
+          return;
+        }
+      }
+    }
+
+    function spawnBoss() {
+      boss = {
+        x: 1120,
+        y: 320,
+        r: 34,
+        hp: 280,
+        maxHp: 280,
+        speed: 98,
+        state: 'stalk',
+        chargeTimer: 2.8,
+        chargeVx: 0,
+        chargeVy: 0,
+        hitFlash: 0,
+        attackCd: 0
+      };
+      document.getElementById('bossBarContainer').classList.remove('hidden');
+      addFloatingText(player.x, player.y - 50, 'ALPHA BOAR AWAKENED!', '#fb7185', 18);
+    }
+
+    // Story Modal System
+    const STORY_CHAPTERS = {
+      1: {
+        avatar: '🧭', speaker: 'Forest Guide', chapter: 'Chapter 1',
+        title: 'Lost in the Whispering Woods',
+        text: 'You wake up stranded in a mysterious forest with nothing but your wits (and a slightly bruised ego). Follow the golden arrow to grab a Sharp Stone nearby—move with W/A/S/D and press F to pick it up as your makeshift knife!'
+      },
+      2: {
+        avatar: '🪨', speaker: 'Inner Voice', chapter: 'Chapter 2',
+        title: 'From Stone to Steel',
+        text: 'Nice! A Sharp Stone beats bare hands. Now smack berry bushes and boulders with F to earn EXP and reach Level 2. Once ready, press U (or tap Craft) to forge a Real Knife!'
+      },
+      3: {
+        avatar: '🐟', speaker: 'Stomach', chapter: 'Chapter 3',
+        title: 'Hunger by the River',
+        text: 'That stomach rumble just scared off two squirrels. A sparkling river flows to the east and south—head over, press F to catch swimming Fish, and press E to eat and restore your HP & Hunger.'
+      },
+      4: {
+        avatar: '🪓', speaker: 'Forest Guide', chapter: 'Chapter 4',
+        title: "The Woodsman's Axe",
+        text: 'You are getting the hang of this! Gather 2 Stones and catch 2 Fish to unlock the Iron Axe in the Craft menu (U). With an Axe, you can chop down towering pine trees with F.'
+      },
+      5: {
+        avatar: '🏡', speaker: 'Forest Guide', chapter: 'Chapter 5',
+        title: 'Build Your Sanctuary',
+        text: 'Time to stop sleeping on pinecones. Gather 10 Wood and 5 Stone, follow the golden arrow to the glowing blueprint circle, and press F repeatedly to build your Forest Cabin! Living near it grants HP regen and 2x EXP.'
+      },
+      6: {
+        avatar: '🐗', speaker: 'Warning!', chapter: 'Chapter 6',
+        title: 'Night of the Alpha Boar',
+        text: 'Your glowing cabin woke up something massive in the northern woods! Forge the Hunter\'s Blade in the Craft menu (U), then track down and defeat the Alpha Forest Boar with F to rule these woods!'
+      }
+    };
+
+    function showStory(chNum) {
+      const data = STORY_CHAPTERS[chNum];
+      if (!data) return;
+      document.getElementById('storyAvatar').textContent = data.avatar;
+      document.getElementById('storySpeaker').textContent = data.speaker;
+      document.getElementById('storyChapter').textContent = data.chapter;
+      document.getElementById('storyTitle').textContent = data.title;
+      document.getElementById('storyText').textContent = data.text;
+      document.getElementById('storyModal').classList.remove('hidden');
+    }
+
+    function hideStory() {
+      document.getElementById('storyModal').classList.add('hidden');
+      AudioSys.click();
+    }
+
+    // Particles & Floating Text
+    function spawnParticles(x, y, color, count = 8, speed = 90) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = speed * (0.4 + Math.random() * 0.8);
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          r: 2.5 + Math.random() * 3.5,
+          color,
+          life: 0.35 + Math.random() * 0.3,
+          maxLife: 0.65
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#fef08a', size = 14) {
+      floatingTexts.push({ x, y, text, color, size, life: 1.0, vy: -45 });
+    }
+
+    // Gain EXP & Level Up
+    function gainExp(amount) {
+      const bonus = player.nearCabin ? 2 : 1;
+      const total = amount * bonus;
+      player.exp += total;
+      if (bonus > 1) {
+        addFloatingText(player.x, player.y - 36, `+${total} EXP (2x!)`, '#38bdf8', 13);
+      } else {
+        addFloatingText(player.x, player.y - 36, `+${total} EXP`, '#7dd3fc', 12);
+      }
+      while (player.exp >= player.expNext) {
+        player.exp -= player.expNext;
+        player.level++;
+        player.expNext = Math.round(player.expNext * 1.45);
+        player.maxHp += 20;
+        player.hp = player.maxHp;
+        player.hunger = Math.min(player.maxHunger, player.hunger + 30);
+        AudioSys.levelUp();
+        spawnParticles(player.x, player.y, '#fbbf24', 22, 160);
+        addFloatingText(player.x, player.y - 54, `LEVEL ${player.level}!`, '#fbbf24', 18);
+      }
+      checkStoryProgress();
+      updateHUD();
+    }
+
+    // Check Multi-Chapter Progression
+    function checkStoryProgress() {
+      if (currentChapter === 1 && player.knifeTier >= 1) {
+        currentChapter = 2;
+        showStory(2);
+      } else if (currentChapter === 2 && player.knifeTier >= 2) {
+        currentChapter = 3;
+        showStory(3);
+      } else if (currentChapter === 3 && player.fishCaught >= 2) {
+        currentChapter = 4;
+        showStory(4);
+      } else if (currentChapter === 4 && player.hasAxe) {
+        currentChapter = 5;
+        showStory(5);
+      } else if (currentChapter === 5 && cabin.stage >= 3) {
+        currentChapter = 6;
+        dayTime = 0.82; // Shift to dramatic dusk
+        spawnBoss();
+        showStory(6);
+      }
+    }
+
+    // Primary Action (F / Space / Click)
+    function performAction() {
+      if (gameMode !== 'playing' || player.attackCooldown > 0 || uiBlocking()) return;
+      AudioSys.init();
+
+      const range = player.knifeTier === 3 ? 86 : player.knifeTier === 2 ? 74 : 62;
+      const dmg = (player.knifeTier === 3 ? 42 : player.knifeTier === 2 ? 24 : player.knifeTier === 1 ? 14 : 8) + (player.level - 1) * 4;
+      player.attackCooldown = player.knifeTier === 3 ? 0.24 : player.knifeTier === 2 ? 0.28 : 0.34;
+      player.swingTimer = player.swingDuration;
+      player.swingAngle = player.angle;
+
+      // 1. Pick up Sharp Stone
+      if (sharpStonePickup && Math.hypot(player.x - sharpStonePickup.x, player.y - sharpStonePickup.y) < 68) {
+        sharpStonePickup = null;
+        player.knifeTier = 1;
+        player.stone += 1;
+        AudioSys.pickup();
+        spawnParticles(player.x, player.y, '#cbd5e1', 14, 110);
+        addFloatingText(player.x, player.y - 30, 'Got Sharp Stone Knife!', '#fbbf24', 15);
+        gainExp(20);
+        updateHUD();
+        return;
+      }
+
+      // 2. Build Cabin Blueprint (Chapter 5)
+      if (cabin.stage < 3 && Math.hypot(player.x - cabin.x, player.y - cabin.y) < 120) {
+        if (player.wood >= 10 && player.stone >= 5 || cabin.woodInvested >= 10) {
+          if (cabin.woodInvested < 10) {
+            player.wood -= 10;
+            player.stone -= 5;
+            cabin.woodInvested = 10;
+            cabin.stoneInvested = 5;
+          }
+          cabin.progress++;
+          AudioSys.build();
+          screenShake = 5;
+          spawnParticles(cabin.x, cabin.y, '#d97706', 14, 120);
+          if (cabin.progress >= 2 && cabin.stage === 0) {
+            cabin.stage = 1;
+            addFloatingText(cabin.x, cabin.y - 40, 'Foundation Built!', '#fbbf24', 16);
+          } else if (cabin.progress >= 4 && cabin.stage === 1) {
+            cabin.stage = 2;
+            addFloatingText(cabin.x, cabin.y - 40, 'Timber Walls Up!', '#fbbf24', 16);
+          } else if (cabin.progress >= 6 && cabin.stage === 2) {
+            cabin.stage = 3;
+            AudioSys.levelUp();
+            spawnParticles(cabin.x, cabin.y, '#fde047', 30, 170);
+            addFloatingText(cabin.x, cabin.y - 50, 'FOREST CABIN COMPLETE!', '#4ade80', 18);
+            gainExp(60);
+          }
+          updateHUD();
+          return;
+        } else {
+          AudioSys.stone();
+          addFloatingText(cabin.x, cabin.y - 55, `Need 10 Wood + 5 Stone (You: ${player.wood}W ${player.stone}S)`, '#fda4af', 13);
+        }
+      }
+
+      let hitSomething = false;
+
+      // Hit point in front of player
+      const hx = player.x + Math.cos(player.angle) * (range * 0.65);
+      const hy = player.y + Math.sin(player.angle) * (range * 0.65);
+
+      // 3. Boss Fight
+      if (boss && Math.hypot(boss.x - hx, boss.y - hy) < boss.r + 36) {
+        boss.hp -= dmg;
+        boss.hitFlash = 0.16;
+        AudioSys.hit();
+        screenShake = 7;
+        spawnParticles(boss.x, boss.y, '#fb7185', 14, 140);
+        addFloatingText(boss.x, boss.y - 40, `-${dmg}`, '#fb7185', 16);
+        hitSomething = true;
+        if (boss.hp <= 0) {
+          boss = null;
+          bossDefeated = true;
+          document.getElementById('bossBarContainer').classList.add('hidden');
+          AudioSys.victory();
+          spawnParticles(hx, hy, '#fbbf24', 40, 220);
+          gainExp(200);
+          showVictory();
+        }
+      }
+
+      // 4. Catch Fish
+      for (let i = fishList.length - 1; i >= 0; i--) {
+        const f = fishList[i];
+        if (Math.hypot(f.x - hx, f.y - hy) < 48 || Math.hypot(f.x - player.x, f.y - player.y) < 58) {
+          fishList.splice(i, 1);
+          player.food++;
+          player.fishCaught++;
+          AudioSys.splash();
+          spawnParticles(f.x, f.y, '#7dd3fc', 16, 120);
+          addFloatingText(f.x, f.y - 16, '+1 Fish', '#38bdf8', 14);
+          gainExp(18);
+          setTimeout(spawnFish, 4000);
+          hitSomething = true;
+          break;
+        }
+      }
+
+      // 5. Chop Trees (if Axe equipped or owned)
+      if (!hitSomething) {
+        for (let i = trees.length - 1; i >= 0; i--) {
+          const t = trees[i];
+          if (Math.hypot(t.x - hx, t.y - hy) < t.r + 28) {
+            if (player.hasAxe) {
+              player.activeTool = 2;
+              t.hp -= 1;
+              t.shake = 0.2;
+              AudioSys.chop();
+              screenShake = 3;
+              spawnParticles(t.x, t.y, '#b45309', 10, 100);
+              spawnParticles(t.x, t.y - 18, '#22c55e', 6, 80);
+              if (t.hp <= 0) {
+                trees.splice(i, 1);
+                setTimeout(() => {
+                  for (let tries = 0; tries < 30; tries++) {
+                    const nx = 100 + Math.random() * (WORLD_W - 200);
+                    const ny = 100 + Math.random() * (WORLD_H - 200);
+                    if (!isWater(nx, ny) && Math.hypot(nx - cabin.x, ny - cabin.y) > 230) {
+                      trees.push({ x: nx, y: ny, r: 22 + Math.random() * 10, hp: 3, maxHp: 3, shake: 0, swayOffset: Math.random() * Math.PI * 2 });
+                      break;
+                    }
+                  }
+                }, 30000);
+                player.wood += 2;
+                addFloatingText(t.x, t.y - 25, '+2 Wood', '#fbbf24', 14);
+                gainExp(15);
+              }
+            } else {
+              AudioSys.stone();
+              addFloatingText(t.x, t.y - 30, 'Need Iron Axe!', '#fda4af', 13);
+            }
+            hitSomething = true;
+            break;
+          }
+        }
+      }
+
+      // 6. Mine Stones
+      if (!hitSomething) {
+        for (let i = stones.length - 1; i >= 0; i--) {
+          const s = stones[i];
+          if (Math.hypot(s.x - hx, s.y - hy) < s.r + 26) {
+            s.hp -= 1;
+            s.shake = 0.2;
+            AudioSys.stone();
+            screenShake = 2.5;
+            spawnParticles(s.x, s.y, '#cbd5e1', 8, 95);
+            if (s.hp <= 0) {
+              stones.splice(i, 1);
+              setTimeout(() => {
+                for (let tries = 0; tries < 30; tries++) {
+                  const nx = 150 + Math.random() * (WORLD_W - 300);
+                  const ny = 150 + Math.random() * (WORLD_H - 300);
+                  if (!isWater(nx, ny) && Math.hypot(nx - cabin.x, ny - cabin.y) > 170) {
+                    stones.push({ x: nx, y: ny, r: 18 + Math.random() * 8, hp: 3, maxHp: 3, shake: 0 });
+                    break;
+                  }
+                }
+              }, 30000);
+              player.stone += 1;
+              player.stonesGathered++;
+              addFloatingText(s.x, s.y - 22, '+1 Stone', '#e2e8f0', 14);
+              gainExp(14);
+            }
+            hitSomething = true;
+            break;
+          }
+        }
+      }
+
+      // 7. Smack Berry Bushes
+      if (!hitSomething) {
+        for (const b of bushes) {
+          if (b.hasBerries && Math.hypot(b.x - hx, b.y - hy) < b.r + 26) {
+            b.hasBerries = false;
+            b.respawn = 20;
+            b.shake = 0.22;
+            player.food += 1;
+            AudioSys.pickup();
+            spawnParticles(b.x, b.y, '#fb7185', 10, 90);
+            addFloatingText(b.x, b.y - 18, '+1 Food', '#86efac', 13);
+            gainExp(12);
+            hitSomething = true;
+            break;
+          }
+        }
+      }
+
+      if (!hitSomething) AudioSys.swing();
+      checkStoryProgress();
+      updateHUD();
+    }
+
+    // Eat Food (E)
+    function eatFood() {
+      if (player.food <= 0) return;
+      if (player.hp >= player.maxHp && player.hunger >= player.maxHunger) return;
+      player.food--;
+      player.hp = Math.min(player.maxHp, player.hp + 28);
+      player.hunger = Math.min(player.maxHunger, player.hunger + 35);
+      AudioSys.eat();
+      spawnParticles(player.x, player.y, '#4ade80', 10, 80);
+      addFloatingText(player.x, player.y - 30, '+HP / +Hunger', '#4ade80', 13);
+      updateHUD();
+    }
+
+    // Craft / Upgrade System
+    function getRecipes() {
+      return [
+        {
+          id: 'real_knife',
+          icon: '🔪',
+          name: 'Real Knife',
+          desc: 'Faster swing, longer range & 24 DMG.',
+          owned: player.knifeTier >= 2,
+          canCraft: player.level >= 2 && player.knifeTier < 2,
+          costText: 'Requires Lv. 2',
+          action: () => {
+            player.knifeTier = 2;
+            player.activeTool = 1;
+            AudioSys.levelUp();
+            addFloatingText(player.x, player.y - 36, 'Crafted Real Knife!', '#fbbf24', 16);
+          }
+        },
+        {
+          id: 'iron_axe',
+          icon: '🪓',
+          name: 'Iron Axe',
+          desc: 'Allows chopping Pine Trees for Wood.',
+          owned: player.hasAxe,
+          canCraft: !player.hasAxe && player.stone >= 2 && player.fishCaught >= 2,
+          costText: '2 Stone (after catching 2 Fish)',
+          action: () => {
+            player.hasAxe = true;
+            player.stone = Math.max(0, player.stone - 2);
+            player.activeTool = 2;
+            AudioSys.levelUp();
+            addFloatingText(player.x, player.y - 36, 'Crafted Iron Axe!', '#fbbf24', 16);
+          }
+        },
+        {
+          id: 'hunters_blade',
+          icon: '⚔️',
+          name: "Hunter's Blade",
+          desc: 'Forged at your Cabin. 42 DMG boss slayer!',
+          owned: player.knifeTier >= 3,
+          canCraft: player.knifeTier < 3 && cabin.stage >= 3 && player.wood >= 4 && player.stone >= 3,
+          costText: 'Cabin + 4 Wood + 3 Stone',
+          action: () => {
+            player.knifeTier = 3;
+            player.wood -= 4;
+            player.stone -= 3;
+            player.activeTool = 1;
+            AudioSys.levelUp();
+            addFloatingText(player.x, player.y - 36, "HUNTER'S BLADE FORGED!", '#fde047', 17);
+          }
+        }
+      ];
+    }
+
+    function openCraftModal() {
+      AudioSys.click();
+      const list = document.getElementById('craftList');
+      list.innerHTML = '';
+      getRecipes().forEach(r => {
+        const card = document.createElement('div');
+        card.className = `flex items-center justify-between gap-3 p-3 rounded-xl border ${
+          r.owned ? 'bg-emerald-950/40 border-emerald-500/35' :
+          r.canCraft ? 'bg-amber-950/40 border-amber-400/60' : 'bg-black/35 border-white/10 opacity-75'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 shrink-0 rounded-xl bg-black/40 border border-white/10 flex items-center justify-center text-2xl">${r.icon}</div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white">${r.name}</div>
+              <div class="text-[11px] text-slate-300 leading-tight">${r.desc}</div>
+              <div class="text-[10px] font-semibold mt-0.5 ${r.owned ? 'text-emerald-300' : r.canCraft ? 'text-amber-300' : 'text-slate-400'}">
+                ${r.owned ? 'Owned ✓' : r.costText}
+              </div>
+            </div>
+          </div>
+          <button ${(!r.canCraft || r.owned) ? 'disabled' : ''} class="px-3 py-2 rounded-lg text-xs font-extrabold uppercase shrink-0 ${
+            r.owned ? 'bg-emerald-500/20 text-emerald-300' :
+            r.canCraft ? 'bg-amber-400 text-slate-950 hover:brightness-110 cursor-pointer' :
+            'bg-white/10 text-slate-400 cursor-not-allowed'
+          }">${r.owned ? 'Done' : 'Craft'}</button>
+        `;
+        const btn = card.querySelector('button');
+        if (r.canCraft && !r.owned) {
+          btn.addEventListener('click', () => {
+            r.action();
+            checkStoryProgress();
+            updateHUD();
+            openCraftModal();
+          });
+        }
+        list.appendChild(card);
+      });
+      document.getElementById('craftModal').classList.remove('hidden');
+    }
+
+    function showVictory() {
+      document.getElementById('endIcon').textContent = '🏆';
+      document.getElementById('endTitle').textContent = 'VICTORY!';
+      document.getElementById('endDesc').textContent = `Congratulations, ${playerName}! You defeated the Alpha Forest Boar and turned the deep forest into your sanctuary.`;
+      document.getElementById('endContinueBtn').classList.remove('hidden');
+      document.getElementById('endModal').classList.remove('hidden');
+    }
+
+    function showGameOver() {
+      document.getElementById('endIcon').textContent = '💀';
+      document.getElementById('endTitle').textContent = 'DEFEATED';
+      document.getElementById('endDesc').textContent = 'The wild forest proved too harsh this time. Gather yourself and try again!';
+      document.getElementById('endContinueBtn').classList.add('hidden');
+      document.getElementById('endModal').classList.remove('hidden');
+    }
+
+    // Update HUD Elements
+    function updateHUD() {
+      document.getElementById('hudPlayerName').textContent = playerName;
+      document.getElementById('hudLevelBadge').textContent = player.level;
+      document.getElementById('hudHpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+      document.getElementById('hudHpBar').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+      document.getElementById('hudHungerText').textContent = `${Math.ceil(player.hunger)} / ${player.maxHunger}`;
+      document.getElementById('hudHungerBar').style.width = `${Math.max(0, (player.hunger / player.maxHunger) * 100)}%`;
+      document.getElementById('hudExpText').textContent = `${Math.floor(player.exp)} / ${player.expNext}`;
+      document.getElementById('hudExpBar').style.width = `${Math.min(100, (player.exp / player.expNext) * 100)}%`;
+
+      document.getElementById('hudFoodCount').textContent = player.food;
+      document.getElementById('hudWoodCount').textContent = player.wood;
+      document.getElementById('hudStoneCount').textContent = player.stone;
+      document.getElementById('hudDayLabel').textContent = `DAY ${dayCount}`;
+
+      // Cabin Buff indicator
+      document.getElementById('hudCabinBuff').classList.toggle('hidden', !player.nearCabin);
+
+      // Tool Labels & Icons
+      const knifeNames = ['Hands', 'Stone Knife', 'Real Knife', "Hunter's Blade"];
+      const knifeIcons = ['✊', '🪨', '🔪', '⚔️'];
+      document.getElementById('slotKnifeIcon').textContent = knifeIcons[player.knifeTier];
+      document.getElementById('slotKnifeLabel').textContent = player.knifeTier === 0 ? 'Hands' : player.knifeTier === 1 ? 'Stone' : player.knifeTier === 2 ? 'Knife' : 'Blade';
+      document.getElementById('hudToolLabel').textContent = player.activeTool === 2 && player.hasAxe ? 'Iron Axe' : knifeNames[player.knifeTier];
+
+      document.getElementById('slotKnife').classList.toggle('active', player.activeTool === 1);
+      document.getElementById('slotAxe').classList.toggle('active', player.activeTool === 2 && player.hasAxe);
+      document.getElementById('slotAxe').style.opacity = player.hasAxe ? '1' : '0.45';
+
+      // Craft button glow when recipe available
+      const anyCraft = getRecipes().some(r => r.canCraft && !r.owned);
+      document.getElementById('openCraftBtn').classList.toggle('upgrade-glow', anyCraft);
+
+      // Day/Night badge
+      const tIcon = document.getElementById('timeIcon');
+      const tText = document.getElementById('timeText');
+      if (dayTime < 0.35) { tIcon.textContent = '🌅'; tText.textContent = 'Morning'; }
+      else if (dayTime < 0.68) { tIcon.textContent = '☀️'; tText.textContent = 'Day'; }
+      else if (dayTime < 0.82) { tIcon.textContent = '🌇'; tText.textContent = 'Dusk'; }
+      else { tIcon.textContent = '🌙'; tText.textContent = 'Night'; }
+
+      // Quest Tracker
+      const qChap = document.getElementById('questChapterBadge');
+      const qTitle = document.getElementById('questTitle');
+      const qDesc = document.getElementById('questDesc');
+      const qProgT = document.getElementById('questProgressText');
+      const qProgB = document.getElementById('questProgressBar');
+
+      if (bossDefeated) {
+        qChap.textContent = 'Endless Mode';
+        qTitle.textContent = 'Master of the Woods';
+        qDesc.textContent = 'Survive, level up, and expand your legend!';
+        qProgT.textContent = '✓';
+        qProgB.style.width = '100%';
+      } else if (currentChapter === 1) {
+        qChap.textContent = 'Chapter 1';
+        qTitle.textContent = 'Find the Sharp Stone';
+        qDesc.textContent = 'Follow the arrow & press F to pick it up.';
+        qProgT.textContent = '0/1'; qProgB.style.width = '0%';
+      } else if (currentChapter === 2) {
+        qChap.textContent = 'Chapter 2';
+        qTitle.textContent = 'Craft the Real Knife';
+        qDesc.textContent = 'Hit bushes/stones to reach Lv.2, then press U.';
+        qProgT.textContent = `Lv.${player.level}/2`;
+        qProgB.style.width = `${Math.min(100, (player.level / 2) * 100)}%`;
+      } else if (currentChapter === 3) {
+        qChap.textContent = 'Chapter 3';
+        qTitle.textContent = 'Catch Fish at the River';
+        qDesc.textContent = 'Head east/south & press F near swimming fish.';
+        qProgT.textContent = `${Math.min(2, player.fishCaught)}/2`;
+        qProgB.style.width = `${Math.min(100, (player.fishCaught / 2) * 100)}%`;
+      } else if (currentChapter === 4) {
+        qChap.textContent = 'Chapter 4';
+        qTitle.textContent = 'Craft the Iron Axe';
+        qDesc.textContent = 'Need 2 Stone + 2 Fish caught, then press U.';
+        qProgT.textContent = `${Math.min(2, player.stone)}/2 Stone • ${Math.min(2, player.fishCaught)}/2 Fish`;
+        qProgB.style.width = `${Math.min(100, (player.stone / 2) * 100)}%`;
+      } else if (currentChapter === 5) {
+        qChap.textContent = 'Chapter 5';
+        qTitle.textContent = 'Build Your Forest Cabin';
+        const needW = cabin.woodInvested >= 10 ? 10 : player.wood;
+        const needS = cabin.stoneInvested >= 5 ? 5 : player.stone;
+        qDesc.textContent = needW >= 10 && needS >= 5 ? 'Stand at the blueprint & press F repeatedly!' : `Gather 10 Wood (${needW}) & 5 Stone (${needS}).`;
+        qProgT.textContent = `Stage ${cabin.stage}/3`;
+        qProgB.style.width = `${Math.min(100, ((Math.min(10, needW) + Math.min(5, needS)) / 15) * 60 + (cabin.stage / 3) * 40)}%`;
+      } else if (currentChapter === 6) {
+        qChap.textContent = 'Chapter 6';
+        qTitle.textContent = 'Defeat the Alpha Boar';
+        qDesc.textContent = 'Forge Hunter\'s Blade (U) & hunt north!';
+        qProgT.textContent = boss ? `${Math.max(0, Math.ceil(boss.hp))} HP` : '0 HP';
+        qProgB.style.width = boss ? `${Math.max(0, (1 - boss.hp / boss.maxHp) * 100)}%` : '100%';
+      }
+
+      if (boss) {
+        document.getElementById('bossHpText').textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
+        document.getElementById('bossHpBar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+      }
+    }
+
+    // Main Update Loop
+    function uiBlocking() {
+      const storyOpen = !document.getElementById('storyModal').classList.contains('hidden');
+      const craftOpen = !document.getElementById('craftModal').classList.contains('hidden');
+      return storyOpen || craftOpen;
+    }
+
+    function update(dt) {
+      timeElapsed += dt;
+      if (gameMode !== 'playing') return;
+      if (uiBlocking()) return; // story / craft menus pause the world (hunger, boss, day cycle)
+
+      // Day/Night Cycle
+      dayTime += dt * 0.0045;
+      if (dayTime >= 1) {
+        dayTime -= 1;
+        dayCount++;
+      }
+
+      // Movement
+      let mx = 0, my = 0;
+      if (keys['w'] || keys['arrowup']) my -= 1;
+      if (keys['s'] || keys['arrowdown']) my += 1;
+      if (keys['a'] || keys['arrowleft']) mx -= 1;
+      if (keys['d'] || keys['arrowright']) mx += 1;
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        mx /= len; my /= len;
+        player.dirX = mx; player.dirY = my;
+        player.angle = Math.atan2(my, mx);
+        const spd = player.speed * (isWater(player.x, player.y) ? 0.62 : 1);
+        player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + mx * spd * dt));
+        player.y = Math.max(40, Math.min(WORLD_H - 40, player.y + my * spd * dt));
+      }
+
+      if (pointerDown && player.attackCooldown <= 0) performAction();
+
+      // Cooldowns
+      if (player.attackCooldown > 0) player.attackCooldown -= dt;
+      if (player.swingTimer > 0) player.swingTimer -= dt;
+      if (player.invuln > 0) player.invuln -= dt;
+      if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 22);
+
+      // Cabin Sanctuary Buff
+      player.nearCabin = cabin.stage >= 3 && Math.hypot(player.x - cabin.x, player.y - cabin.y) < 175;
+      if (player.nearCabin) {
+        player.hp = Math.min(player.maxHp, player.hp + dt * 4.5);
+      }
+
+      // Hunger Drain
+      const drain = player.nearCabin ? 0.25 : 0.6;
+      player.hunger = Math.max(0, player.hunger - drain * dt);
+      if (player.hunger <= 0) {
+        player.hp -= dt * 3.5;
+        if (player.hp <= 0) {
+          player.hp = 0;
+          gameMode = 'paused';
+          showGameOver();
+        }
+      }
+
+      // Camera smooth follow
+      camera.x += (player.x - camera.x) * Math.min(1, dt * 7);
+      camera.y += (player.y - camera.y) * Math.min(1, dt * 7);
+
+      // Trees/Stones/Bushes timers
+      for (const t of trees) if (t.shake > 0) t.shake -= dt;
+      for (const s of stones) if (s.shake > 0) s.shake -= dt;
+      for (const b of bushes) {
+        if (b.shake > 0) b.shake -= dt;
+        if (!b.hasBerries) {
+          b.respawn -= dt;
+          if (b.respawn <= 0) b.hasBerries = true;
+        }
+      }
+
+      // Fish Swimming
+      for (const f of fishList) {
+        f.turnTimer -= dt;
+        if (f.turnTimer <= 0) {
+          f.turnTimer = 1.5 + Math.random() * 2.5;
+          f.angle += (Math.random() - 0.5) * 1.4;
+        }
+        const nx = f.x + Math.cos(f.angle) * f.speed * dt;
+        const ny = f.y + Math.sin(f.angle) * f.speed * dt;
+        if (isWater(nx, ny)) { f.x = nx; f.y = ny; }
+        else { f.angle += Math.PI * 0.8; }
+      }
+
+      // Boss AI
+      if (boss) {
+        if (boss.hitFlash > 0) boss.hitFlash -= dt;
+        if (boss.attackCd > 0) boss.attackCd -= dt;
+        const dist = Math.hypot(player.x - boss.x, player.y - boss.y);
+        const ang = Math.atan2(player.y - boss.y, player.x - boss.x);
+        if (dist < 620) {
+          boss.chargeTimer -= dt;
+          if (boss.chargeTimer <= 0) {
+            boss.chargeTimer = 3.2;
+            boss.state = 'charge';
+            boss.chargeVx = Math.cos(ang) * 280;
+            boss.chargeVy = Math.sin(ang) * 280;
+            addFloatingText(boss.x, boss.y - 45, 'CHARGE!', '#fca5a5', 14);
+          }
+          if (boss.state === 'charge') {
+            boss.x += boss.chargeVx * dt;
+            boss.y += boss.chargeVy * dt;
+            boss.chargeVx *= 0.96;
+            boss.chargeVy *= 0.96;
+            if (Math.hypot(boss.chargeVx, boss.chargeVy) < 90) boss.state = 'stalk';
+          } else {
+            boss.x += Math.cos(ang) * boss.speed * dt;
+            boss.y += Math.sin(ang) * boss.speed * dt;
+          }
+        }
+        if (dist < boss.r + player.r + 4 && player.invuln <= 0 && boss.attackCd <= 0) {
+          player.hp -= 16;
+          player.invuln = 0.85;
+          boss.attackCd = 1.0;
+          screenShake = 9;
+          AudioSys.hit();
+          spawnParticles(player.x, player.y, '#f43f5e', 14, 130);
+          addFloatingText(player.x, player.y - 30, '-16 HP', '#fb7185', 15);
+          if (player.hp <= 0) {
+            player.hp = 0;
+            gameMode = 'paused';
+            showGameOver();
+          }
+        }
+      }
+
+      // Cabin chimney smoke
+      if (cabin.stage >= 3) {
+        cabin.smokeTimer -= dt;
+        if (cabin.smokeTimer <= 0) {
+          cabin.smokeTimer = 0.35;
+          particles.push({
+            x: cabin.x + 28, y: cabin.y - 52,
+            vx: 10 + Math.random() * 12, vy: -28 - Math.random() * 14,
+            r: 6 + Math.random() * 6, color: 'rgba(226,232,240,0.45)',
+            life: 1.4, maxLife: 1.4
+          });
+        }
+      }
+
+      // Fireflies
+      for (const ff of fireflies) {
+        ff.x += ff.vx * dt;
+        ff.y += ff.vy * dt;
+        if (ff.x < 0) ff.x = WORLD_W;
+        if (ff.x > WORLD_W) ff.x = 0;
+        if (ff.y < 0) ff.y = WORLD_H;
+        if (ff.y > WORLD_H) ff.y = 0;
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      // Floating texts
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt * 0.9;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      updateHUD();
+    }
+
+    // ==================== RENDER: LOGIN TWILIGHT BACKGROUND ====================
+    function renderLoginBackground(w, h) {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#07131a');
+      grad.addColorStop(0.45, '#0f2822');
+      grad.addColorStop(1, '#050c09');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Glowing twilight moon
+      const mx = w * 0.78, my = h * 0.22;
+      const mg = ctx.createRadialGradient(mx, my, 12, mx, my, 170);
+      mg.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+      mg.addColorStop(0.25, 'rgba(251, 191, 36, 0.25)');
+      mg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(mx, my, 170, 0, Math.PI * 2); ctx.fill();
+
+      // Campfire ambient glow at bottom center
+      const fg = ctx.createRadialGradient(w * 0.5, h * 0.88, 10, w * 0.5, h * 0.88, Math.max(w, h) * 0.45);
+      fg.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
+      fg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Swaying pine silhouettes (2 layers)
+      for (let layer = 0; layer < 2; layer++) {
+        ctx.fillStyle = layer === 0 ? '#091b16' : '#040d0a';
+        const count = Math.ceil(w / 75) + 2;
+        for (let i = 0; i < count; i++) {
+          const bx = i * 75 - 20 + (layer * 35);
+          const sway = Math.sin(timeElapsed * 0.9 + i * 0.7 + layer) * (layer === 0 ? 5 : 8);
+          const th = (layer === 0 ? 210 : 150) + (i * 37 % 75);
+          ctx.beginPath();
+          ctx.moveTo(bx + sway, h - th);
+          ctx.lineTo(bx - 52, h + 10);
+          ctx.lineTo(bx + 52, h + 10);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Drifting fog band
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.045)';
+      for (let i = 0; i < 4; i++) {
+        const fx = ((timeElapsed * (18 + i * 6) + i * 320) % (w + 400)) - 200;
+        ctx.beginPath();
+        ctx.ellipse(fx, h * (0.68 + i * 0.06), 260, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Fireflies
+      for (const f of loginFireflies) {
+        const x = (f.x * w + Math.sin(timeElapsed * 0.7 + f.ph) * 28);
+        const y = (f.y * h + Math.cos(timeElapsed * 0.6 + f.ph) * 22);
+        const alpha = 0.25 + 0.7 * Math.abs(Math.sin(timeElapsed * 1.8 + f.ph));
+        ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
+        ctx.beginPath(); ctx.arc(x, y, f.r, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Rising campfire embers
+      for (const e of loginEmbers) {
+        e.life += 0.008;
+        if (e.life > 1) {
+          e.life = 0;
+          e.x = 0.35 + Math.random() * 0.3;
+          e.y = 0.96;
+        }
+        e.x += e.vx * 0.12;
+        e.y += e.vy * 0.12;
+        ctx.fillStyle = `rgba(251, 146, 60, ${1 - e.life})`;
+        ctx.beginPath(); ctx.arc(e.x * w, e.y * h, 2.2 * (1 - e.life) + 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // ==================== RENDER: GAME WORLD ====================
+    function render() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (gameMode === 'login') {
+        renderLoginBackground(w, h);
+        return;
+      }
+
+      ctx.fillStyle = '#183625';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      const sx = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 2 : 0;
+      const sy = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 2 : 0;
+      ctx.translate(w / 2 - camera.x + sx, h / 2 - camera.y + sy);
+
+      // Grass Background Grid
+      ctx.fillStyle = '#244f33';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Clearing dirt patch around cabin
+      ctx.fillStyle = '#6f5637';
+      ctx.beginPath(); ctx.ellipse(cabin.x, cabin.y + 10, 145, 110, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5c462c';
+      ctx.beginPath(); ctx.ellipse(campfire.x, campfire.y, 44, 34, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Animated River (East + South)
+      ctx.save();
+      ctx.strokeStyle = '#0ea5e9';
+      ctx.lineWidth = 220;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let y = 0; y <= WORLD_H; y += 60) {
+        const rx = 1765 + Math.sin(y * 0.0045) * 110;
+        if (y === 0) ctx.moveTo(rx, y); else ctx.lineTo(rx, y);
+      }
+      ctx.stroke();
+
+      ctx.beginPath();
+      for (let x = 680; x <= WORLD_W; x += 60) {
+        const ry = 1420 + Math.cos(x * 0.004) * 85;
+        if (x === 680) ctx.moveTo(x, ry); else ctx.lineTo(x, ry);
+      }
+      ctx.stroke();
+
+      // Shimmering water highlights
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 18; i++) {
+        const wy = ((i * 110 + timeElapsed * 45) % WORLD_H);
+        const wx = 1730 + Math.sin(wy * 0.0045) * 110 + Math.sin(i * 2.1) * 45;
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, wy + 28); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Flowers
+      for (const fl of flowers) {
+        ctx.fillStyle = fl.color;
+        ctx.beginPath(); ctx.arc(fl.x, fl.y, fl.size, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Swimming Fish
+      for (const f of fishList) {
+        ctx.save();
+        ctx.translate(f.x, f.y);
+        ctx.rotate(f.angle);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath(); ctx.ellipse(0, 0, f.size, f.size * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.moveTo(-f.size, 0); ctx.lineTo(-f.size - 7, -5); ctx.lineTo(-f.size - 7, 5); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      // Cabin Blueprint / Construction Stages
+      drawCabin();
+
+      // Campfire
+      drawCampfire();
+
+      // Chapter 1 Sharp Stone Pickup
+      if (sharpStonePickup) {
+        const p = Math.sin(timeElapsed * 5) * 4;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(sharpStonePickup.x, sharpStonePickup.y, 24 + p, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(sharpStonePickup.x, sharpStonePickup.y - 14);
+        ctx.lineTo(sharpStonePickup.x + 12, sharpStonePickup.y + 8);
+        ctx.lineTo(sharpStonePickup.x - 10, sharpStonePickup.y + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 12px Inter';
+        ctx.textAlign = 'center';
+        ctx.fillText('Sharp Stone [F]', sharpStonePickup.x, sharpStonePickup.y - 26);
+      }
+
+      // Berry Bushes
+      for (const b of bushes) {
+        const ox = b.shake > 0 ? Math.sin(timeElapsed * 60) * 4 : 0;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.ellipse(b.x, b.y + 10, b.r, b.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath(); ctx.arc(b.x + ox, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(b.x + ox - 5, b.y - 5, b.r * 0.65, 0, Math.PI * 2); ctx.fill();
+        if (b.hasBerries) {
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.arc(b.x + ox + 6, b.y - 4, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(b.x + ox - 6, b.y + 4, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(b.x + ox + 3, b.y + 6, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Stones
+      for (const s of stones) {
+        const ox = s.shake > 0 ? Math.sin(timeElapsed * 60) * 4 : 0;
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath(); ctx.ellipse(s.x, s.y + 10, s.r, s.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath(); ctx.arc(s.x + ox, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath(); ctx.arc(s.x + ox - 4, s.y - 5, s.r * 0.6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Boss
+      if (boss) {
+        ctx.save();
+        ctx.translate(boss.x, boss.y);
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath(); ctx.ellipse(0, 22, boss.r, boss.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = boss.hitFlash > 0 ? '#fecdd3' : '#451a03';
+        ctx.beginPath(); ctx.arc(0, 0, boss.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        // Tusks
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath(); ctx.moveTo(-14, 10); ctx.lineTo(-28, 22); ctx.lineTo(-8, 22); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(14, 10); ctx.lineTo(28, 22); ctx.lineTo(8, 22); ctx.closePath(); ctx.fill();
+        // Glowing eyes
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(-10, -6, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10, -6, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Player & Guide Arrow
+      drawPlayer();
+      drawGuideArrow();
+
+      // Pine Trees (drawn after player for canopy depth)
+      for (const t of trees) {
+        const ox = t.shake > 0 ? Math.sin(timeElapsed * 55) * 5 : Math.sin(timeElapsed * 1.2 + t.swayOffset) * 2;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.ellipse(t.x + 8, t.y + 14, t.r * 1.2, t.r * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+        // Trunk
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(t.x - 6, t.y - 6, 12, 22);
+        // Layered Canopy
+        ctx.fillStyle = '#0f3d26';
+        ctx.beginPath(); ctx.arc(t.x + ox, t.y - 16, t.r * 1.15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#166534';
+        ctx.beginPath(); ctx.arc(t.x + ox, t.y - 24, t.r * 0.85, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(t.x + ox - 3, t.y - 30, t.r * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Particles
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating texts
+      ctx.textAlign = 'center';
+      for (const ft of floatingTexts) {
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = `800 ${ft.size}px Inter`;
+        ctx.fillStyle = 'rgba(0,0,0,0.6)';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // Night/Dusk Fireflies
+      if (dayTime > 0.65) {
+        for (const ff of fireflies) {
+          const a = 0.3 + 0.65 * Math.abs(Math.sin(timeElapsed * 2.5 + ff.ph));
+          ctx.fillStyle = `rgba(254, 240, 138, ${a})`;
+          ctx.beginPath(); ctx.arc(ff.x, ff.y, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      // Dusk / Night Atmospheric Overlay
+      let darkAlpha = 0;
+      if (dayTime > 0.68 && dayTime <= 0.82) darkAlpha = ((dayTime - 0.68) / 0.14) * 0.34;
+      else if (dayTime > 0.82) darkAlpha = 0.34;
+      if (darkAlpha > 0) {
+        ctx.fillStyle = `rgba(7, 15, 28, ${darkAlpha})`;
+        ctx.fillRect(0, 0, w, h);
+        // Warm lantern glow around the hero so night play stays readable
+        const px = w / 2 + (player.x - camera.x);
+        const py = h / 2 + (player.y - camera.y);
+        const lg = ctx.createRadialGradient(px, py, 10, px, py, 190);
+        lg.addColorStop(0, 'rgba(254, 240, 138, 0.20)');
+        lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath(); ctx.arc(px, py, 190, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawCabin() {
+      const { x, y, stage } = cabin;
+      if (stage === 0) {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${0.5 + 0.35 * Math.sin(timeElapsed * 4)})`;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 6]);
+        ctx.strokeRect(x - 58, y - 42, 116, 84);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 12px Inter';
+        ctx.textAlign = 'center';
+        ctx.fillText('Cabin Blueprint', x, y - 50);
+        if (currentChapter === 5) ctx.fillText('10 Wood + 5 Stone [F]', x, y + 60);
+      } else if (stage === 1) {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - 58, y - 42, 116, 84);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.strokeRect(x - 58, y - 42, 116, 84);
+      } else if (stage === 2) {
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(x - 58, y - 46, 116, 88);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(x - 14, y + 12, 28, 30);
+      } else {
+        // Finished Cozy Cabin
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath(); ctx.ellipse(x, y + 42, 74, 24, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(x - 58, y - 34, 116, 76);
+        // Roof
+        ctx.fillStyle = '#7c2d12';
+        ctx.beginPath();
+        ctx.moveTo(x - 68, y - 30);
+        ctx.lineTo(x, y - 76);
+        ctx.lineTo(x + 68, y - 30);
+        ctx.closePath();
+        ctx.fill();
+        // Chimney
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(x + 22, y - 64, 14, 24);
+        // Door
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(x - 14, y + 8, 28, 34);
+        // Glowing Windows
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(x - 44, y - 10, 20, 18);
+        ctx.fillRect(x + 24, y - 10, 20, 18);
+      }
+    }
+
+    function drawCampfire() {
+      const f = Math.sin(timeElapsed * 14) * 3;
+      const g = ctx.createRadialGradient(campfire.x, campfire.y, 4, campfire.x, campfire.y, 70 + f);
+      g.addColorStop(0, 'rgba(251, 146, 60, 0.45)');
+      g.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(campfire.x, campfire.y, 70 + f, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(campfire.x - 12, campfire.y - 3, 24, 6);
+      ctx.fillRect(campfire.x - 3, campfire.y - 12, 6, 24);
+
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath(); ctx.arc(campfire.x, campfire.y, 9 + f * 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(campfire.x, campfire.y, 5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawPlayer() {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.beginPath(); ctx.ellipse(0, 14, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Swing Arc Effect
+      if (player.swingTimer > 0) {
+        const t = player.swingTimer / player.swingDuration;
+        ctx.save();
+        ctx.rotate(player.swingAngle);
+        ctx.strokeStyle = player.knifeTier === 3 ? `rgba(253, 224, 71, ${t})` : `rgba(248, 250, 252, ${t})`;
+        ctx.lineWidth = player.knifeTier === 3 ? 10 : 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.knifeTier === 3 ? 52 : 42, -0.8, 0.8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Hero Body
+      ctx.fillStyle = player.invuln > 0 && Math.floor(timeElapsed * 20) % 2 === 0 ? '#fecdd3' : '#0ea5e9';
+      ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Headband / Facing direction indicator
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(Math.cos(player.angle) * 8, Math.sin(player.angle) * 8, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawGuideArrow() {
+      let target = null;
+      if (currentChapter === 1 && sharpStonePickup) target = sharpStonePickup;
+      else if (currentChapter === 3 && fishList.length > 0) target = fishList[0];
+      else if (currentChapter === 5) target = cabin;
+      else if (currentChapter === 6 && boss) target = boss;
+      if (!target) return;
+
+      const dist = Math.hypot(target.x - player.x, target.y - player.y);
+      if (dist < 65) return;
+      const ang = Math.atan2(target.y - player.y, target.x - player.x);
+      const ax = player.x + Math.cos(ang) * 44;
+      const ay = player.y + Math.sin(ang) * 44;
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-6, -6);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-6, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Main Animation Loop
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // Event Listeners
+    window.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (gameMode !== 'playing') return;
+      if (k === 'f' || k === ' ') { e.preventDefault(); performAction(); }
+      else if (k === 'e') eatFood();
+      else if (k === 'u') openCraftModal();
+      else if (k === '1') { player.activeTool = 1; updateHUD(); }
+      else if (k === '2' && player.hasAxe) { player.activeTool = 2; updateHUD(); }
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; pointerDown = false; });
+    window.addEventListener('keydown', e => {
+      if (gameMode === 'login' && e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('startGameBtn').click();
+      }
+      if (e.key === 'Escape') {
+        document.getElementById('craftModal').classList.add('hidden');
+      }
+    });
+
+    canvas.addEventListener('pointerdown', () => { if (gameMode === 'playing') { pointerDown = true; performAction(); } });
+    window.addEventListener('pointerup', () => { pointerDown = false; });
+
+    // Touch D-Pad
+    document.querySelectorAll('[data-key]').forEach(btn => {
+      const k = btn.dataset.key;
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); keys[k] = true; });
+      btn.addEventListener('pointerup', () => { keys[k] = false; });
+      btn.addEventListener('pointerleave', () => { keys[k] = false; });
+    });
+    document.getElementById('touchActionBtn').addEventListener('pointerdown', e => { e.preventDefault(); performAction(); });
+
+    // UI Buttons
+    const nameInput = document.getElementById('playerNameInput');
+    nameInput.value = localStorage.getItem('wildbound_name') || '';
+
+    document.getElementById('startGameBtn').addEventListener('click', () => {
+      AudioSys.init();
+      AudioSys.click();
+      playerName = (nameInput.value.trim() || 'Survivor').slice(0, 16);
+      localStorage.setItem('wildbound_name', playerName);
+      const loginEl = document.getElementById('loginScreen');
+      loginEl.style.opacity = '0';
+      loginEl.style.pointerEvents = 'none';
+      setTimeout(() => {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('gameHUD').classList.remove('hidden');
+        initWorld();
+        gameMode = 'playing';
+        showStory(1);
+      }, 400);
+    });
+
+    document.getElementById('storyContinueBtn').addEventListener('click', hideStory);
+    document.getElementById('storySkipBtn').addEventListener('click', hideStory);
+    document.getElementById('openCraftBtn').addEventListener('click', openCraftModal);
+    document.getElementById('closeCraftBtn').addEventListener('click', () => {
+      AudioSys.click();
+      document.getElementById('craftModal').classList.add('hidden');
+    });
+    document.getElementById('slotKnife').addEventListener('click', () => { player.activeTool = 1; updateHUD(); });
+    document.getElementById('slotAxe').addEventListener('click', () => { if (player.hasAxe) { player.activeTool = 2; updateHUD(); } });
+    document.getElementById('slotFood').addEventListener('click', eatFood);
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      AudioSys.muted = !AudioSys.muted;
+      document.getElementById('muteBtn').textContent = AudioSys.muted ? '🔇' : '🔊';
+    });
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      AudioSys.click();
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('bossBarContainer').classList.add('hidden');
+      initWorld();
+      gameMode = 'playing';
+      showStory(1);
+    });
+    document.getElementById('endContinueBtn').addEventListener('click', () => {
+      AudioSys.click();
+      endlessMode = true;
+      document.getElementById('endModal').classList.add('hidden');
+      gameMode = 'playing';
+    });
+    document.getElementById('endRestartBtn').addEventListener('click', () => {
+      AudioSys.click();
+      document.getElementById('endModal').classList.add('hidden');
+      initWorld();
+      gameMode = 'playing';
+      showStory(1);
+    });
+
+    // Boot
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

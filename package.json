@@ -1,0 +1,23 @@
+{
+  "name": "wildbound-3d",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node -e \"import('esbuild').then(async e => { const r = await e.build({ entryPoints: ['tests/sanity.ts'], bundle: true, platform: 'node', format: 'esm', write: false }); const u = 'data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'); await import(u); })\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "typescript": "5.7.3",
+    "vite": "^6.0.7"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}
