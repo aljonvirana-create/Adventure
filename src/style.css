@@ -172,10 +172,10 @@
       transition: color 0.15s, opacity 0.15s;
     }
     .icon-btn:hover { color: #e3b959; opacity: 0.9; }
-    #chatDock { position: fixed; left: 18px; bottom: 94px; z-index: 22; width: 238px; pointer-events: auto; }
+    #chatDock { position: fixed; left: 18px; bottom: 68px; z-index: 22; width: 256px; pointer-events: auto; }
     #chatStatus { width: 7px; height: 7px; border-radius: 50%; background: #89958d; display: inline-block; margin-right: 7px; }
     #chatStatus.online { background: #72c58a; box-shadow: 0 0 8px rgba(114,197,138,.7); }
-    #chatInput { width: 100%; padding: 10px 12px; border: 1px solid rgba(243,241,234,.12); border-radius: 0; outline: none; color: #f3f1ea; background: rgba(10,17,14,.68); font: 12px 'Segoe UI',system-ui,sans-serif; }
+    #chatInput { width: 100%; padding: 9px 12px; border: 1px solid rgba(243,241,234,.12); border-radius: 10px; outline: none; color: #f3f1ea; background: rgba(10,17,14,.74); font: 12px 'Segoe UI',system-ui,sans-serif; }
     #chatInput:focus { border-color: rgba(227,185,89,.55); }
     #chatInput::placeholder { color: #a7b8ad; }
     @media (max-width: 600px) { #chatDock { width: 190px; bottom: 138px; } }
@@ -235,13 +235,13 @@
       white-space: normal; overflow-wrap: anywhere; text-align: center;
     }
 
-    /* Camera Hint */
+    /* Camera Hint — compact single-line pill anchored neatly below #chatDock */
     .cam-hint {
       position: fixed; left: 18px; bottom: 18px; font-size: 11px; color: var(--secondary);
-      padding: 14px 18px; border-radius: 16px; pointer-events: none; line-height: 1.75; max-width: 360px;
+      padding: 8px 12px; border-radius: 11px; pointer-events: none; line-height: 1.4;
+      white-space: nowrap;
     }
-    @media (max-width: 1280px) { .cam-hint .cam-extra { display: none; } }
-    @media (max-width: 980px) { .cam-hint { display: none; } }
+    @media (max-width: 1080px) { .cam-hint { display: none; } }
 
     /* In-game tutorial (appears when the adventure starts, skippable) */
     #tutorialBox {

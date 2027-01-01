@@ -834,18 +834,9 @@ function HudOverlay() {
 
         {/* Bottom camera hint (desktop) */}
         <div className="cam-hint hud-glass">
-          <div>
-            Hold <span className="kbd">Mouse</span> + Drag to orbit camera • Scroll to zoom •{' '}
-            <span className="kbd">Shift</span> Sprint
-          </div>
-          <div className="cam-extra">
-            <span className="kbd">Space</span> Jump • <span className="kbd">L-Ctrl</span> Sit •{' '}
-            <span className="kbd">V</span> Lie / Crawl / Sleep • <span className="kbd">M</span> Map
-          </div>
-          <div className="cam-extra" style={{ color: '#e3b959' }}>
-            <span className="kbd">Space</span> + <span className="kbd">L-Ctrl</span> Bunny Hop — keep
-            holding Space, release Ctrl to steer
-          </div>
+          Hold <span className="kbd">Drag</span> Orbit · <span className="kbd">Scroll</span> /{' '}
+          <span className="kbd">P</span> POV · <span className="kbd">Shift</span> Sprint ·{' '}
+          <span className="kbd">M</span> Map
         </div>
 
         {/* Hotbar */}
