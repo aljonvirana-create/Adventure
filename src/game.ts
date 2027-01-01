@@ -5681,6 +5681,8 @@ const _camTargetVec = new THREE.Vector3();
       }
       axeSlot.classList.toggle('locked', !player.hasAxe && !hasSword);
       axeSlot.classList.toggle('active', (player.activeTool === 2 && player.hasAxe) || showSword);
+      const axeKeyEl = axeSlot.querySelector('.sk');
+      if (axeKeyEl) axeKeyEl.textContent = hasSword ? '1' : '2';
 
       // Safe-zone indicator: inside the line is safe; outside at night is danger
       const zoneEl = document.getElementById('hudZoneLabel');
@@ -6793,7 +6795,12 @@ const _camTargetVec = new THREE.Vector3();
         if (cm.classList.contains('hidden')) openCraftModal();
         else cm.classList.add('hidden');
       }
-      if (k === '1') { player.activeTool = 1; updateHeroToolVisual(); updateHUD(); }
+      if (k === '1') {
+        const hasSwordNow = !!equippedWeaponDef() || (player.swordTier || 0) > 0;
+        player.activeTool = hasSwordNow ? 2 : 1;
+        updateHeroToolVisual();
+        updateHUD();
+      }
       if (k === '2' && player.hasAxe) { player.activeTool = 2; updateHeroToolVisual(); updateHUD(); }
       if (k === 'escape') { if (buildMode) setBuildMode(false); document.getElementById('craftModal').classList.add('hidden'); document.getElementById('mapModal').classList.add('hidden'); document.getElementById('bagModal').classList.add('hidden'); document.getElementById('marketModal').classList.add('hidden'); window.dispatchEvent(new CustomEvent(SETTINGS_CLOSE_EVENT)); }
     });
