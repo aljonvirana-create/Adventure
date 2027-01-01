@@ -6821,10 +6821,14 @@ const _camTargetVec = new THREE.Vector3();
     let camDragMoved = false;
     let camDragStartX = 0;
     let camDragStartY = 0;
+    let fpLastX = null;
+    let fpLastY = null;
     function cancelOrbitDrag() {
       isOrbitDragging = false;
       camDragButton = -1;
       camDragMoved = false;
+      fpLastX = null;
+      fpLastY = null;
       if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
     }
     renderer.domElement.addEventListener('mousedown', e => {
@@ -6846,13 +6850,32 @@ const _camTargetVec = new THREE.Vector3();
       renderer.domElement.style.cursor = 'grabbing';
     });
     window.addEventListener('mousemove', e => {
-      // Valorant-style free mouse-look when pointer lock is active in First-Person POV
-      if (document.pointerLockElement === renderer.domElement && isFirstPerson && gameMode === 'playing' && !paused) {
-        camTargetYaw -= (e.movementX || 0) * 0.0024 * cameraSensitivity;
-        camPitch = Math.max(-0.85, Math.min(1.05, camPitch - (e.movementY || 0) * 0.0022 * cameraSensitivity));
-        tutorialDragged = true;
+      // Valorant-style free mouse-look in First-Person POV (pointer lock, with hover fallback for embedded previews)
+      if (isFirstPerson && gameMode === 'playing' && !paused) {
+        if (document.pointerLockElement === renderer.domElement) {
+          camTargetYaw -= (e.movementX || 0) * 0.0024 * cameraSensitivity;
+          camPitch = Math.max(-0.85, Math.min(1.05, camPitch - (e.movementY || 0) * 0.0022 * cameraSensitivity));
+          tutorialDragged = true;
+          return;
+        }
+        if (e.target === renderer.domElement) {
+          if (fpLastX !== null && fpLastY !== null) {
+            const dx = Math.max(-120, Math.min(120, e.clientX - fpLastX));
+            const dy = Math.max(-120, Math.min(120, e.clientY - fpLastY));
+            camTargetYaw -= dx * 0.005 * cameraSensitivity;
+            camPitch = Math.max(-0.85, Math.min(1.05, camPitch - dy * 0.004 * cameraSensitivity));
+            if (Math.abs(dx) + Math.abs(dy) > 2) tutorialDragged = true;
+          }
+          fpLastX = e.clientX;
+          fpLastY = e.clientY;
+          return;
+        }
+        fpLastX = null;
+        fpLastY = null;
         return;
       }
+      fpLastX = null;
+      fpLastY = null;
       if (!isOrbitDragging) return;
       // Fail-safe: if no mouse button is physically held down, stop orbiting immediately
       if ((e.buttons & 3) === 0) {
