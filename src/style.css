@@ -263,6 +263,23 @@
     .quest-collapse-btn:hover { color: #e3b959; border-color: rgba(227, 185, 89, 0.45); }
     .quest-card.collapsed .quest-collapse-btn svg { transform: rotate(180deg); }
 
+    /* Minimalist Valorant-style center crosshair (shown ONLY in First-Person POV) */
+    #fpCrosshair {
+      display: none;
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: rgba(243, 241, 234, 0.9);
+      box-shadow: 0 0 0 1.5px rgba(13, 21, 18, 0.72);
+      pointer-events: none;
+      z-index: 25;
+    }
+    body.fp-mode #fpCrosshair { display: block; }
+
     /* Camera Hint — compact single-line pill anchored neatly below #chatDock */
     .cam-hint {
       position: fixed; left: 18px; bottom: 18px; font-size: 11px; color: var(--secondary);

@@ -6266,6 +6266,10 @@ const _camTargetVec = new THREE.Vector3();
       // Login showcase camera
       if (gameMode === 'login') {
         isFirstPerson = false;
+        document.body.classList.remove('fp-mode');
+        if (document.pointerLockElement === renderer.domElement) {
+          try { document.exitPointerLock(); } catch {}
+        }
         fpHandGroup.visible = false;
         if (heroRig && heroRig.root) heroRig.root.visible = true;
         player.speed = 0;
@@ -6629,6 +6633,10 @@ const _camTargetVec = new THREE.Vector3();
         const _targetDist = _wantFirstPerson ? 0 : (camDist + _distBonus);
         camCurrentDist += (_targetDist - camCurrentDist) * Math.min(1, dt * 7.5);
         isFirstPerson = camCurrentDist < CAM_FIRST_PERSON_THRESHOLD;
+        document.body.classList.toggle('fp-mode', isFirstPerson && gameMode === 'playing' && !paused);
+        if ((!isFirstPerson || paused) && document.pointerLockElement === renderer.domElement) {
+          try { document.exitPointerLock(); } catch {}
+        }
         if (heroRig && heroRig.root) heroRig.root.visible = !isFirstPerson;
         fpHandGroup.visible = isFirstPerson;
         if (isFirstPerson) {
@@ -6822,6 +6830,14 @@ const _camTargetVec = new THREE.Vector3();
     renderer.domElement.addEventListener('mousedown', e => {
       if (e.button !== 0 && e.button !== 2) return;
       e.preventDefault(); // prevents double-click selection / stuck drag
+      // Valorant-style mouse look: in First-Person POV, lock cursor on click; clicks attack immediately
+      if (isFirstPerson && gameMode === 'playing' && !paused) {
+        if (document.pointerLockElement !== renderer.domElement) {
+          try { renderer.domElement.requestPointerLock?.(); } catch {}
+        }
+        if (e.button === 0) { AudioSys.init(); performAction(); }
+        return;
+      }
       isOrbitDragging = true;
       camDragButton = e.button;
       camDragMoved = false;
@@ -6830,6 +6846,13 @@ const _camTargetVec = new THREE.Vector3();
       renderer.domElement.style.cursor = 'grabbing';
     });
     window.addEventListener('mousemove', e => {
+      // Valorant-style free mouse-look when pointer lock is active in First-Person POV
+      if (document.pointerLockElement === renderer.domElement && isFirstPerson && gameMode === 'playing' && !paused) {
+        camTargetYaw -= (e.movementX || 0) * 0.0024 * cameraSensitivity;
+        camPitch = Math.max(-0.85, Math.min(1.05, camPitch - (e.movementY || 0) * 0.0022 * cameraSensitivity));
+        tutorialDragged = true;
+        return;
+      }
       if (!isOrbitDragging) return;
       // Fail-safe: if no mouse button is physically held down, stop orbiting immediately
       if ((e.buttons & 3) === 0) {

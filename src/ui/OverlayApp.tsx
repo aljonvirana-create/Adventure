@@ -865,6 +865,9 @@ function HudOverlay() {
           <span className="kbd">M</span> Map
         </div>
 
+        {/* Subtle center crosshair (visible ONLY in First-Person POV) */}
+        <div id="fpCrosshair" aria-hidden="true" />
+
         {/* Hotbar */}
         <div className="hotbar hud-glass">
           <button id="slotKnife" className="slot active">
