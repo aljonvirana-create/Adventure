@@ -300,7 +300,7 @@ Vite proxies `/ws` to `server.py`. For production, run `npm run build`, then
   (`rep(old, new, label)`) saved under
   `C:\Users\aljon\AppData\Local\Temp\opencode\` so a failed anchor can't half-apply.
   Check indentation against the live file — it drifts as sections are edited.
-- **Single live URL & deploy rule:** **Railway** (`https://wildbound-3d-production.up.railway.app`) is the **single canonical live URL** — it serves the built `dist/` frontend, `/ws` multiplayer, RBAC accounts, cloud saves, and Admin Panel on one origin (persistent `/app/data` volume). Vercel (`wildbound-adventure.vercel.app`) redirects straight to Railway so there is only **one URL** to remember. After `npm test` and `npm run build` pass, deploy to **Railway** (`railway up --detach`).
+- **Single live URL & deploy rule (Railway ONLY):** **Railway** (`https://wildbound-3d-production.up.railway.app`) is the **only** live URL the user uses — it serves `dist/`, `/ws` multiplayer, RBAC accounts, cloud saves, and Admin Panel on one origin. Always deploy to **Railway** (`railway up --detach`) after `npm test` and `npm run build` pass. Do **not** deploy to Vercel unless the user explicitly asks.
 - **Server:** run `npm run build` before production `python server.py`; it serves `dist/`
   when present and keeps `/ws` on the same port. During development, run Vite on 5173 and
   Python on 8000 so the configured WebSocket proxy can reach `/ws`. If either stops,
