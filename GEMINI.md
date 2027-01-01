@@ -56,7 +56,7 @@ Vite proxies `/ws` to `server.py`. For production, run `npm run build`, then
 | `index.html` | Slim Vite shell with Three.js, world mount points, and React UI root. |
 | `src/main.ts` | TypeScript entry point; mounts React overlays, imports styles, then boots the game runtime. |
 | `src/ui/OverlayApp.tsx` | React JSX login, HUD, and modal overlay groups (no raw HTML strings). Preserves all existing DOM IDs for the game runtime bridge. |
-| `src/ui/SettingsModal.tsx` | Typed React Settings modal (camera sensitivity, audio toggle, forest ambience toggle, quality/low-end mode) communicating with `game.ts` via custom window events. |
+| `src/ui/SettingsModal.tsx` | Typed React Settings modal (camera sensitivity, **Camera View** `Third-Person` / `First-Person`, audio toggle, forest ambience toggle, quality/low-end mode) communicating with `game.ts` via custom window events. |
 | `src/ui/AdminModal.tsx` | Server-backed RBAC Admin modal (`player` / `mod` / `admin` roles, no env token needed) for online players, announcements, events, and role management. |
 | `src/systems/settings.ts` | Pure, typed settings normalization and safe `localStorage` persistence (`wildbound_settings`, includes `ambience`). |
 | `src/systems/storage.ts` | Safe, typed `localStorage` wrappers (`safeGetItem`, `safeSetItem`, `safeReadJson`, `safeWriteJson`, `saveKeyFor`) with throttled non-blocking warnings when blocked or full. |

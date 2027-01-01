@@ -382,6 +382,14 @@ const THREE: any = (window as any).THREE;
     function applyGameSettings(next) {
       gameSettings = normalizeSettings(next);
       cameraSensitivity = gameSettings.cameraSensitivity;
+      if (typeof camDist === 'number') {
+        const wantFirst = gameSettings.cameraView === 'first';
+        if (wantFirst && camDist >= CAM_FIRST_PERSON_THRESHOLD) {
+          camDist = 0; camPitch = 0; camPresetIdx = 2;
+        } else if (!wantFirst && camDist < CAM_FIRST_PERSON_THRESHOLD) {
+          camDist = 11.5; camPitch = 0.52; camPresetIdx = 0;
+        }
+      }
       AudioSys.setMuted(gameSettings.muted);
       AudioSys.setAmbienceEnabled(gameSettings.ambience !== false);
       syncMuteIcons();
@@ -6632,13 +6640,17 @@ const _camTargetVec = new THREE.Vector3();
           : (_activeMount ? (_activeMount.canFlyOverWater ? 4.0 : 2.2) : (player.speed > 7.5 ? 1.2 : 0));
         const _targetDist = _wantFirstPerson ? 0 : (camDist + _distBonus);
         camCurrentDist += (_targetDist - camCurrentDist) * Math.min(1, dt * 7.5);
+        const pointerLockedNow = document.pointerLockElement === renderer.domElement;
         isFirstPerson = camCurrentDist < CAM_FIRST_PERSON_THRESHOLD;
-        document.body.classList.toggle('fp-mode', isFirstPerson && gameMode === 'playing' && !paused);
-        if ((!isFirstPerson || paused) && document.pointerLockElement === renderer.domElement) {
+        document.body.classList.toggle('fp-mode', (isFirstPerson || pointerLockedNow) && gameMode === 'playing' && !paused);
+        if (pointerLockedNow && (paused || gameMode !== 'playing')) {
           try { document.exitPointerLock(); } catch {}
         }
         if (heroRig && heroRig.root) heroRig.root.visible = !isFirstPerson;
         fpHandGroup.visible = isFirstPerson;
+        if (pointerLockedNow && !isFirstPerson && gameMode === 'playing' && !paused) {
+          player.rotY = camYaw + Math.PI;
+        }
         if (isFirstPerson) {
           const moveBob = Math.min(1, player.speed / 6.5);
           const bobX = Math.sin(elapsedTime * 7.5) * 0.012 * moveBob + Math.sin(elapsedTime * 1.9) * 0.004;
@@ -6781,7 +6793,8 @@ const _camTargetVec = new THREE.Vector3();
       if (k === 'e') eatFood();
       if (k === 'v' && !e.repeat) { AudioSys.init(); toggleLie(); }
       if (k === 'm' && !e.repeat && gameMode === 'playing') toggleMap();
-      if (k === 'p' && !e.repeat && gameMode === 'playing') cycleCameraPOV();
+      if (k === 'p' && !e.repeat && gameMode === 'playing') togglePointerLock();
+      if (k === 'l' && !e.repeat && gameMode === 'playing') toggleCameraViewPreset();
       if (k === 'b' && !e.repeat && gameMode === 'playing') toggleBag();
       if (k === 'k' && !e.repeat && gameMode === 'playing') toggleMarket();
       if (k === 'c' && !e.repeat && gameMode === 'playing') { AudioSys.click(); setBuildMode(!buildMode); }
@@ -6811,8 +6824,10 @@ const _camTargetVec = new THREE.Vector3();
     window.addEventListener('blur', () => {
       for (const k in keys) keys[k] = false;
       pendingSitTimer = 0;
-      isOrbitDragging = false;
-      if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
+      cancelOrbitDrag();
+      if (document.pointerLockElement === renderer.domElement) {
+        try { document.exitPointerLock(); } catch {}
+      }
     });
 
     renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
@@ -6850,29 +6865,33 @@ const _camTargetVec = new THREE.Vector3();
       renderer.domElement.style.cursor = 'grabbing';
     });
     window.addEventListener('mousemove', e => {
-      // Valorant-style free mouse-look in First-Person POV (pointer lock, with hover fallback for embedded previews)
-      if (isFirstPerson && gameMode === 'playing' && !paused) {
+      // Valorant-style free mouse-look (pointer lock works in both Third-Person & First-Person!)
+      if (gameMode === 'playing' && !paused) {
         if (document.pointerLockElement === renderer.domElement) {
           camTargetYaw -= (e.movementX || 0) * 0.0024 * cameraSensitivity;
-          camPitch = Math.max(-0.85, Math.min(1.05, camPitch - (e.movementY || 0) * 0.0022 * cameraSensitivity));
+          const minPitch = isFirstPerson ? -0.85 : 0.04;
+          const maxPitch = isFirstPerson ? 1.05 : 1.18;
+          camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch - (e.movementY || 0) * 0.0022 * cameraSensitivity));
           tutorialDragged = true;
           return;
         }
-        if (e.target === renderer.domElement) {
-          if (fpLastX !== null && fpLastY !== null) {
-            const dx = Math.max(-120, Math.min(120, e.clientX - fpLastX));
-            const dy = Math.max(-120, Math.min(120, e.clientY - fpLastY));
-            camTargetYaw -= dx * 0.005 * cameraSensitivity;
-            camPitch = Math.max(-0.85, Math.min(1.05, camPitch - dy * 0.004 * cameraSensitivity));
-            if (Math.abs(dx) + Math.abs(dy) > 2) tutorialDragged = true;
+        if (isFirstPerson && !isCoarsePointer()) {
+          if (e.target === renderer.domElement) {
+            if (fpLastX !== null && fpLastY !== null) {
+              const dx = Math.max(-120, Math.min(120, e.clientX - fpLastX));
+              const dy = Math.max(-120, Math.min(120, e.clientY - fpLastY));
+              camTargetYaw -= dx * 0.005 * cameraSensitivity;
+              camPitch = Math.max(-0.85, Math.min(1.05, camPitch - dy * 0.004 * cameraSensitivity));
+              if (Math.abs(dx) + Math.abs(dy) > 2) tutorialDragged = true;
+            }
+            fpLastX = e.clientX;
+            fpLastY = e.clientY;
+            return;
           }
-          fpLastX = e.clientX;
-          fpLastY = e.clientY;
+          fpLastX = null;
+          fpLastY = null;
           return;
         }
-        fpLastX = null;
-        fpLastY = null;
-        return;
       }
       fpLastX = null;
       fpLastY = null;
@@ -6906,11 +6925,52 @@ const _camTargetVec = new THREE.Vector3();
     });
     document.addEventListener('mouseleave', cancelOrbitDrag);
     document.addEventListener('visibilitychange', () => { if (document.hidden) cancelOrbitDrag(); });
+    const isCoarsePointer = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    function safeRequestPointerLock() {
+      if (isCoarsePointer() || !renderer || !renderer.domElement) return;
+      try {
+        const res = renderer.domElement.requestPointerLock?.();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch {}
+    }
+    function togglePointerLock() {
+      if (isCoarsePointer() || gameMode !== 'playing' || paused) return;
+      if (document.pointerLockElement === renderer.domElement) {
+        try { document.exitPointerLock(); } catch {}
+        addFloatMsg(player.x, 2.5, player.z, 'Mouse-Look Off', '#a7b8ad');
+      } else {
+        // Jump into over-the-shoulder if currently zoomed way out
+        if (camDist > 7.5 && !isFirstPerson) { camDist = 4.5; camPitch = 0.24; }
+        safeRequestPointerLock();
+        addFloatMsg(player.x, 2.5, player.z, 'Mouse-Look On (Esc to exit)', '#e3b959');
+      }
+    }
+    function toggleCameraViewPreset() {
+      const nextView = camDist < CAM_FIRST_PERSON_THRESHOLD ? 'third' : 'first';
+      const next = saveSettings({ ...gameSettings, cameraView: nextView });
+      applyGameSettings(next);
+      window.dispatchEvent(new CustomEvent(SETTINGS_SYNC_EVENT, { detail: next }));
+      AudioSys.click();
+      if (player) addFloatMsg(player.x, 2.5, player.z, nextView === 'first' ? 'First-Person POV' : 'Third-Person POV', '#e3b959');
+    }
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement !== renderer.domElement) {
+        fpLastX = null; fpLastY = null;
+      }
+    });
+    document.addEventListener('pointerlockerror', () => {
+      fpLastX = null; fpLastY = null;
+    });
     function cycleCameraPOV() {
       camPresetIdx = (camPresetIdx + 1) % CAM_PRESETS.length;
       const preset = CAM_PRESETS[camPresetIdx];
       camDist = preset.dist;
       camPitch = preset.pitch;
+      const nextView = preset.dist < CAM_FIRST_PERSON_THRESHOLD ? 'first' : 'third';
+      if (gameSettings.cameraView !== nextView) {
+        gameSettings = saveSettings({ ...gameSettings, cameraView: nextView });
+        window.dispatchEvent(new CustomEvent(SETTINGS_SYNC_EVENT, { detail: gameSettings }));
+      }
       AudioSys.click();
       if (player) addFloatMsg(player.x, 2.5, player.z, preset.name, '#e3b959');
     }

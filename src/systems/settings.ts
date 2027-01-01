@@ -1,9 +1,11 @@
 import { safeReadJson, safeWriteJson } from './storage';
 
 export type QualityMode = 'standard' | 'low';
+export type CameraViewMode = 'third' | 'first';
 
 export interface GameSettings {
   cameraSensitivity: number;
+  cameraView: CameraViewMode;
   muted: boolean;
   ambience: boolean;
   quality: QualityMode;
@@ -13,6 +15,7 @@ export const SETTINGS_STORAGE_KEY = 'wildbound_settings';
 
 export const DEFAULT_SETTINGS: GameSettings = {
   cameraSensitivity: 1.0,
+  cameraView: 'third',
   muted: false,
   ambience: true,
   quality: 'standard',
@@ -35,6 +38,7 @@ export function normalizeSettings(raw: unknown): GameSettings {
   const record = raw as Record<string, unknown>;
   return {
     cameraSensitivity: clampCameraSensitivity(record.cameraSensitivity),
+    cameraView: record.cameraView === 'first' ? 'first' : 'third',
     muted: Boolean(record.muted),
     ambience: record.ambience === undefined ? true : Boolean(record.ambience),
     quality: record.quality === 'low' ? 'low' : 'standard',

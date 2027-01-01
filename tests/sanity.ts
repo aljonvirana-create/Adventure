@@ -70,6 +70,7 @@ import {
   slideOutsideRefuge,
 } from '../src/world/collision';
 import { resolveWebSocketUrl } from '../src/systems/network';
+import { DEFAULT_SETTINGS, normalizeSettings } from '../src/systems/settings';
 import {
   PERSONALITY_DEFS,
   findPersonalityDef,
@@ -434,6 +435,14 @@ test('Safe-zone capsule, flare field, collision push-out, and WS URL upgrade', (
   assert.equal(resolveWebSocketUrl(undefined, 'https:', 'example.com'), 'wss://example.com/ws');
   assert.equal(resolveWebSocketUrl(undefined, 'http:', 'localhost:5173'), 'ws://localhost:5173/ws');
   assert.equal(resolveWebSocketUrl('wss://custom.host/ws', 'http:', 'localhost:5173'), 'wss://custom.host/ws');
+});
+
+test('Settings normalize cameraView safely with backward-compatible default', () => {
+  assert.equal(DEFAULT_SETTINGS.cameraView, 'third');
+  assert.equal(normalizeSettings(undefined).cameraView, 'third');
+  assert.equal(normalizeSettings({ cameraView: 'first' }).cameraView, 'first');
+  assert.equal(normalizeSettings({ cameraView: 'invalid_mode' }).cameraView, 'third');
+  assert.equal(normalizeSettings({ cameraSensitivity: 99 }).cameraSensitivity, 2.0);
 });
 
 console.log(`\nALL ${passed} SANITY CHECKS PASSED`);

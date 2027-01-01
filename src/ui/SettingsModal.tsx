@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  CameraViewMode,
   DEFAULT_SETTINGS,
   GameSettings,
   QualityMode,
@@ -364,6 +365,30 @@ export default function SettingsModal() {
                 >
                   {settings.ambience ? 'On' : 'Off'}
                 </button>
+              </div>
+
+              <div className="settings-row">
+                <div className="settings-label">Camera View</div>
+                <div className="settings-hint">
+                  Press <b>L</b> to switch view · <b>P</b> to toggle mouse-look lock (desktop).
+                </div>
+                <div className="settings-segment" role="group" aria-label="Camera view">
+                  {(['third', 'first'] as CameraViewMode[]).map((mode) => {
+                    const active = settings.cameraView === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        id={mode === 'third' ? 'settingsViewThird' : 'settingsViewFirst'}
+                        className={`settings-seg-btn ${active ? 'active' : ''}`}
+                        aria-pressed={active}
+                        onClick={() => updateSettings({ cameraView: mode })}
+                      >
+                        {mode === 'third' ? 'Third-Person' : 'First-Person'}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="settings-row">
