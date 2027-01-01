@@ -5676,13 +5676,18 @@ const _camTargetVec = new THREE.Vector3();
       }
       document.getElementById('slotKnifeLabel').textContent = ['Fist', 'Stone', 'Knife', 'Blade'][player.knifeTier];
 
-      document.getElementById('slotKnife').classList.toggle('active', player.activeTool === 1);
+      const knifeSlot = document.getElementById('slotKnife');
       const axeSlot = document.getElementById('slotAxe');
       const axeIconEl = document.getElementById('slotAxeIcon');
       const axeLabelEl = document.getElementById('slotAxeLabel');
       const eqWeapon = equippedWeaponDef();
       const hasSword = !!eqWeapon || (player.swordTier || 0) > 0;
       const showSword = hasSword && !(player.activeTool === 2 && player.hasAxe);
+      // Hide redundant Knife slot once player owns/equips a sword
+      if (knifeSlot) {
+        knifeSlot.classList.toggle('hidden', hasSword);
+        knifeSlot.classList.toggle('active', !hasSword && player.activeTool === 1);
+      }
       if (axeIconEl && axeLabelEl) {
         if (showSword) {
           const isDual = eqWeapon && eqWeapon.name.toLowerCase().includes('dual');
@@ -5699,7 +5704,7 @@ const _camTargetVec = new THREE.Vector3();
         }
       }
       axeSlot.classList.toggle('locked', !player.hasAxe && !hasSword);
-      axeSlot.classList.toggle('active', (player.activeTool === 2 && player.hasAxe) || (showSword && player.activeTool === 2));
+      axeSlot.classList.toggle('active', (player.activeTool === 2 && player.hasAxe) || showSword);
 
       // Safe-zone indicator: inside the line is safe; outside at night is danger
       const zoneEl = document.getElementById('hudZoneLabel');
@@ -7219,7 +7224,13 @@ const _camTargetVec = new THREE.Vector3();
       document.getElementById('craftModal').classList.add('hidden');
     });
     document.getElementById('slotKnife').addEventListener('click', () => { player.activeTool = 1; updateHeroToolVisual(); updateHUD(); });
-    document.getElementById('slotAxe').addEventListener('click', () => { if (player.hasAxe) { player.activeTool = 2; updateHeroToolVisual(); updateHUD(); } });
+    document.getElementById('slotAxe').addEventListener('click', () => {
+      if (player.hasAxe || equippedWeaponDef() || (player.swordTier || 0) > 0) {
+        player.activeTool = 2;
+        updateHeroToolVisual();
+        updateHUD();
+      }
+    });
     document.getElementById('slotFood').addEventListener('click', eatFood);
     document.getElementById('bagBtn').addEventListener('click', () => { AudioSys.click(); toggleBag(); });
     const buildModeBtn = document.getElementById('buildModeBtn');

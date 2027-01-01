@@ -172,12 +172,13 @@
       transition: color 0.15s, opacity 0.15s;
     }
     .icon-btn:hover { color: #e3b959; opacity: 0.9; }
-    #chatDock { position: fixed; left: 18px; bottom: 68px; z-index: 22; width: 256px; pointer-events: auto; }
+    #chatDock { position: fixed; left: 18px; bottom: 68px; z-index: 22; width: 236px; pointer-events: auto; }
     #chatStatus { width: 7px; height: 7px; border-radius: 50%; background: #89958d; display: inline-block; margin-right: 7px; }
     #chatStatus.online { background: #72c58a; box-shadow: 0 0 8px rgba(114,197,138,.7); }
     #chatInput { width: 100%; padding: 9px 12px; border: 1px solid rgba(243,241,234,.12); border-radius: 10px; outline: none; color: #f3f1ea; background: rgba(10,17,14,.74); font: 12px 'Segoe UI',system-ui,sans-serif; }
     #chatInput:focus { border-color: rgba(227,185,89,.55); }
     #chatInput::placeholder { color: #a7b8ad; }
+    @media (max-width: 1180px) { #chatDock { bottom: 96px; width: 214px; } }
     @media (max-width: 600px) { #chatDock { width: 190px; bottom: 138px; } }
 
     /* Boss Bar */
@@ -279,6 +280,8 @@
       z-index: 25;
     }
     body.fp-mode #fpCrosshair { display: block; }
+    body.fp-mode #gameContainer canvas { cursor: none; }
+    body.fp-mode #gameContainer canvas { cursor: none; }
 
     /* Camera Hint — compact single-line pill anchored neatly below #chatDock */
     .cam-hint {
