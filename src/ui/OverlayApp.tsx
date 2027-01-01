@@ -671,8 +671,8 @@ function HudOverlay() {
             </button>
           </div>
 
-          <div className="hud-glass" style={{ borderRadius: 20, padding: '18px 20px' }}>
-            <div className="hud-row" style={{ marginBottom: 8 }}>
+          <div id="questCard" className="hud-glass quest-card">
+            <div className="hud-row quest-card-head">
               <span
                 id="questChapterBadge"
                 style={{
@@ -685,68 +685,94 @@ function HudOverlay() {
               >
                 Chapter 1
               </span>
-              <span
-                id="questProgressText"
-                style={{ fontSize: 11, fontWeight: 700, color: '#f3f1ea' }}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span
+                  id="questProgressText"
+                  style={{ fontSize: 11, fontWeight: 700, color: '#f3f1ea' }}
+                >
+                  0/1
+                </span>
+                <button
+                  id="questCollapseBtn"
+                  type="button"
+                  className="quest-collapse-btn"
+                  aria-expanded="true"
+                  aria-label="Toggle quest tracker"
+                  title="Minimize quest tracker"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 15l6-6 6 6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="questCardBody" className="quest-card-body">
+              <div
+                id="questTitle"
+                style={{
+                  fontSize: 15,
+                  fontWeight: 750,
+                  letterSpacing: '0.01em',
+                  color: '#f3f1ea',
+                  marginBottom: 5,
+                }}
               >
-                0/1
-              </span>
+                Find the Sharp Stone
+              </div>
+              <div
+                id="questDesc"
+                style={{
+                  fontSize: 12,
+                  color: '#a7b8ad',
+                  lineHeight: 1.55,
+                  marginBottom: 14,
+                }}
+              >
+                Follow the golden beam and press F.
+              </div>
+              <div className="bar-track">
+                <div id="questProgressBar" className="bar-fill" style={{ width: '0%' }} />
+              </div>
+              <button
+                id="dailyGoalsToggle"
+                type="button"
+                style={{
+                  marginTop: 12,
+                  padding: 0,
+                  border: 0,
+                  background: 'none',
+                  color: '#e3b959',
+                  font: "700 10px 'Segoe UI',system-ui",
+                  letterSpacing: '.12em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  pointerEvents: 'auto',
+                }}
+              >
+                Daily Goals · <span id="dailyGoalsCount">0/3</span>
+              </button>
+              <div
+                id="dailyGoalsList"
+                className="hidden"
+                style={{
+                  marginTop: 8,
+                  display: 'grid',
+                  gap: 5,
+                  fontSize: 11,
+                  color: '#a7b8ad',
+                }}
+              />
             </div>
-            <div
-              id="questTitle"
-              style={{
-                fontSize: 15,
-                fontWeight: 750,
-                letterSpacing: '0.01em',
-                color: '#f3f1ea',
-                marginBottom: 5,
-              }}
-            >
-              Find the Sharp Stone
-            </div>
-            <div
-              id="questDesc"
-              style={{
-                fontSize: 12,
-                color: '#a7b8ad',
-                lineHeight: 1.55,
-                marginBottom: 14,
-              }}
-            >
-              Follow the golden beam and press F.
-            </div>
-            <div className="bar-track">
-              <div id="questProgressBar" className="bar-fill" style={{ width: '0%' }} />
-            </div>
-            <button
-              id="dailyGoalsToggle"
-              type="button"
-              style={{
-                marginTop: 12,
-                padding: 0,
-                border: 0,
-                background: 'none',
-                color: '#e3b959',
-                font: "700 10px 'Segoe UI',system-ui",
-                letterSpacing: '.12em',
-                textTransform: 'uppercase',
-                cursor: 'pointer',
-                pointerEvents: 'auto',
-              }}
-            >
-              Daily Goals · <span id="dailyGoalsCount">0/3</span>
-            </button>
-            <div
-              id="dailyGoalsList"
-              className="hidden"
-              style={{
-                marginTop: 8,
-                display: 'grid',
-                gap: 5,
-                fontSize: 11,
-                color: '#a7b8ad',
-              }}
-            />
           </div>
         </div>
 

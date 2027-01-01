@@ -1342,43 +1342,44 @@ const _camTargetVec = new THREE.Vector3();
       };
     }
 
-    // ---------- First-Person Hand & Equipped Tool Viewmodel ----------
+    // ---------- First-Person Hand & Equipped Tool Viewmodel (shoulder-anchored) ----------
     scene.add(camera);
     const fpHandGroup = new THREE.Group();
+    // Anchor pivot back at the right shoulder so swinging NEVER detaches the sleeve off-screen
     const fpHandPivot = new THREE.Group();
     const fpArmMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.052, 0.064, 0.42, 12),
+      new THREE.CylinderGeometry(0.052, 0.072, 0.72, 12),
       matStd(0x2f6ba3, 0.78)
     );
-    fpArmMesh.rotation.x = Math.PI * 0.44;
-    fpArmMesh.rotation.z = 0.22;
-    fpArmMesh.position.set(0.04, -0.05, 0.16);
+    fpArmMesh.rotation.x = Math.PI * 0.48;
+    fpArmMesh.rotation.z = 0.14;
+    fpArmMesh.position.set(-0.04, 0.04, -0.22);
     const fpCuffMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.054, 0.054, 0.05, 12),
+      new THREE.CylinderGeometry(0.054, 0.056, 0.055, 12),
       matStd(0x2b323b, 0.85)
     );
-    fpCuffMesh.rotation.x = Math.PI * 0.44;
-    fpCuffMesh.rotation.z = 0.22;
-    fpCuffMesh.position.set(0.015, -0.01, 0.01);
+    fpCuffMesh.rotation.x = Math.PI * 0.48;
+    fpCuffMesh.rotation.z = 0.14;
+    fpCuffMesh.position.set(-0.088, 0.068, -0.54);
     const fpPalmMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.058, 12, 10),
+      new THREE.SphereGeometry(0.056, 12, 10),
       matStd(0xf1c29d, 0.65)
     );
-    fpPalmMesh.scale.set(0.95, 0.82, 1.15);
-    fpPalmMesh.position.set(0, 0.01, -0.05);
+    fpPalmMesh.scale.set(0.95, 0.84, 1.15);
+    fpPalmMesh.position.set(-0.1, 0.082, -0.60);
     const fpThumbMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.025, 8, 8),
+      new THREE.SphereGeometry(0.024, 8, 8),
       matStd(0xf1c29d, 0.65)
     );
-    fpThumbMesh.scale.set(0.9, 1.1, 1.5);
-    fpThumbMesh.position.set(-0.048, 0.025, -0.065);
+    fpThumbMesh.scale.set(0.9, 1.1, 1.45);
+    fpThumbMesh.position.set(-0.142, 0.098, -0.618);
     const fpToolAnchor = new THREE.Group();
-    fpToolAnchor.position.set(-0.02, 0.03, -0.08);
-    fpToolAnchor.rotation.set(-0.35, 0.25, 0.18);
+    fpToolAnchor.position.set(-0.115, 0.095, -0.635);
+    fpToolAnchor.rotation.set(-0.34, 0.22, 0.14);
     fpHandPivot.add(fpArmMesh, fpCuffMesh, fpPalmMesh, fpThumbMesh, fpToolAnchor);
     fpHandGroup.add(fpHandPivot);
-    fpHandGroup.position.set(0.28, -0.2, -0.62);
-    fpHandGroup.scale.setScalar(0.84);
+    fpHandGroup.position.set(0.36, -0.32, -0.06);
+    fpHandGroup.scale.setScalar(0.95);
     fpHandGroup.visible = false;
     camera.add(fpHandGroup);
 
@@ -6632,11 +6633,12 @@ const _camTargetVec = new THREE.Vector3();
         fpHandGroup.visible = isFirstPerson;
         if (isFirstPerson) {
           const moveBob = Math.min(1, player.speed / 6.5);
-          const bobX = Math.sin(elapsedTime * 7.5) * 0.018 * moveBob + Math.sin(elapsedTime * 1.9) * 0.005;
-          const bobY = Math.abs(Math.cos(elapsedTime * 7.5)) * 0.022 * moveBob + Math.sin(elapsedTime * 2.1) * 0.006;
+          const bobX = Math.sin(elapsedTime * 7.5) * 0.012 * moveBob + Math.sin(elapsedTime * 1.9) * 0.004;
+          const bobY = Math.abs(Math.cos(elapsedTime * 7.5)) * 0.016 * moveBob + Math.sin(elapsedTime * 2.1) * 0.004;
           const sw = player.swingTimer > 0 ? Math.sin((player.swingTimer / 0.28) * Math.PI) : 0;
-          fpHandPivot.position.set(bobX - sw * 0.14, bobY + sw * 0.08, -sw * 0.12);
-          fpHandPivot.rotation.set(-sw * 0.85, sw * 0.42, sw * 0.28);
+          // Rotate purely around the shoulder pivot so the arm stays firmly attached off-screen
+          fpHandPivot.position.set(bobX, bobY, 0);
+          fpHandPivot.rotation.set(-sw * 0.42, sw * 0.28, sw * 0.16);
         }
 
         const shakeX = (Math.random() - 0.5) * screenShake;
@@ -7296,6 +7298,24 @@ const _camTargetVec = new THREE.Vector3();
       list.classList.toggle('hidden');
       if (!list.classList.contains('hidden')) renderDailyGoals();
     });
+    const questCardEl = document.getElementById('questCard');
+    const questCollapseBtn = document.getElementById('questCollapseBtn');
+    const applyQuestCollapsed = (collapsed) => {
+      if (questCardEl) questCardEl.classList.toggle('collapsed', !!collapsed);
+      if (questCollapseBtn) {
+        questCollapseBtn.setAttribute('aria-expanded', String(!collapsed));
+        questCollapseBtn.title = collapsed ? 'Expand quest tracker' : 'Minimize quest tracker';
+      }
+    };
+    applyQuestCollapsed(safeGetItem('wildbound_quest_collapsed') === '1');
+    if (questCollapseBtn) {
+      questCollapseBtn.addEventListener('click', () => {
+        const next = !(questCardEl && questCardEl.classList.contains('collapsed'));
+        applyQuestCollapsed(next);
+        safeSetItem('wildbound_quest_collapsed', next ? '1' : '0');
+        AudioSys.click();
+      });
+    }
     document.getElementById('marketBtn').addEventListener('click', () => { AudioSys.click(); toggleMarket(); });
     document.getElementById('closeCookBtn').addEventListener('click', () => { AudioSys.click(); document.getElementById('cookModal').classList.add('hidden'); });
     document.getElementById('cookModal').addEventListener('click', e => { if (e.target.id === 'cookModal') document.getElementById('cookModal').classList.add('hidden'); });
