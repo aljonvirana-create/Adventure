@@ -264,6 +264,16 @@ const THREE: any = (window as any).THREE;
     let camYaw = 0.0;        // Orbit angle around player
     let camTargetYaw = 0.0;
     let camDist = 11.5;
+const CAM_MIN_DIST = 0.0;
+const CAM_MAX_DIST = 26.0;
+const CAM_FIRST_PERSON_THRESHOLD = 1.35;
+const CAM_PRESETS = [
+  { name: 'Third-Person POV', dist: 11.5, pitch: 0.52 },
+  { name: 'Over-the-Shoulder', dist: 4.2, pitch: 0.24 },
+  { name: 'First-Person POV', dist: 0.0, pitch: 0.0 },
+];
+let camPresetIdx = 0;
+let isFirstPerson = false;
     let camCurrentDist = 11.5;
     let camPitch = 0.52;
     let screenShake = 0;
@@ -591,17 +601,7 @@ const THREE: any = (window as any).THREE;
 
     // Shared scratch math objects (eliminates GC spikes inside hot loops)
     const _projVec = new THREE.Vector3();
-    const CAM_MIN_DIST = 0.0;
-const CAM_MAX_DIST = 26.0;
-const CAM_FIRST_PERSON_THRESHOLD = 1.35;
-const CAM_PRESETS = [
-  { name: 'Third-Person POV', dist: 11.5, pitch: 0.52 },
-  { name: 'Over-the-Shoulder', dist: 4.2, pitch: 0.24 },
-  { name: 'First-Person POV', dist: 0.0, pitch: 0.0 },
-];
-let camPresetIdx = 0;
-let isFirstPerson = false;
-const _lookTargetVec = new THREE.Vector3();
+    const _lookTargetVec = new THREE.Vector3();
 const _camTargetVec = new THREE.Vector3();
     const _nightCol = new THREE.Color(0x0b1a20);
     const _morningCol = new THREE.Color(0x8bbcd0);
