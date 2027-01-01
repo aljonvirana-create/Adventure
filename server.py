@@ -1308,9 +1308,9 @@ class WildboundHandler(SimpleHTTPRequestHandler):
             super().do_GET()
             return
 
-        # WebSocket Origin validation (CSWSH protection)
+        # WebSocket Origin validation (CSWSH protection, supports reverse-proxy X-Forwarded-Host)
         origin = self.headers.get('Origin')
-        host_hdr = self.headers.get('Host')
+        host_hdr = self.headers.get('X-Forwarded-Host') or self.headers.get('Host')
         if origin and not _is_origin_allowed(origin, host_hdr):
             audit_log('ws_origin_rejected', f'origin={origin[:80]} host={host_hdr or "-"}')
             self.send_error(403, 'Disallowed WebSocket Origin')

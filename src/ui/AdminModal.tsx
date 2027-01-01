@@ -232,7 +232,12 @@ export default function AdminModal() {
       setConnecting(false);
       if (wantConnectedRef.current) {
         setOffline(true);
-        setErrorMsg('Server disconnected. Make sure python server.py is running, then try again.');
+        const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+        setErrorMsg(
+          isLocal
+            ? 'Server disconnected. Make sure python server.py is running, then retry.'
+            : 'Connection lost. Tap Retry to reconnect.',
+        );
         setStatusMsg('');
       }
     });
@@ -244,7 +249,12 @@ export default function AdminModal() {
       setConnecting(false);
       setOffline(true);
       setStatusMsg('');
-      setErrorMsg('Cannot reach server (/ws). Start python server.py and retry.');
+      const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+      setErrorMsg(
+        isLocal
+          ? 'Cannot reach server (/ws). Start python server.py and retry.'
+          : 'Unable to reach the live game server. Tap Retry.',
+      );
     });
   };
 
@@ -335,8 +345,8 @@ export default function AdminModal() {
       if (!mountedRef.current) return;
       authenticatingRef.current = false;
       setStatusMsg('');
-      setErrorMsg('Server did not respond in time. Restart python server.py and try again.');
-    }, 4000);
+      setErrorMsg('Server took too long to respond. Tap Sign In again.');
+    }, 8000);
     const payload = {
       type: 'auth_login',
       username: username.trim(),
