@@ -283,6 +283,79 @@
     body.fp-mode #gameContainer canvas { cursor: none; }
     body.fp-mode #gameContainer canvas { cursor: none; }
 
+    /* Minimalist Unlockable Skill Bar (floats cleanly right above .hotbar) */
+    .skill-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 92px;
+      display: flex;
+      gap: 8px;
+      z-index: 23;
+      pointer-events: auto;
+    }
+    .skill-bar.hidden { display: none; }
+    .skill-slot {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid rgba(227, 185, 89, 0.42);
+      background: rgba(13, 21, 18, 0.78);
+      color: #f3f1ea;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .skill-slot.hidden { display: none; }
+    .skill-slot[data-skill="thunder"] { color: #93c5fd; border-color: rgba(147, 197, 253, 0.45); }
+    .skill-slot[data-skill="frost"] { color: #67e8f9; border-color: rgba(103, 232, 249, 0.45); }
+    .skill-slot[data-skill="ember"] { color: #fb923c; border-color: rgba(251, 146, 60, 0.45); }
+    .skill-slot[data-skill="dash"] { color: #e3b959; border-color: rgba(227, 185, 89, 0.5); }
+    .skill-slot:hover:not(.on-cd) { transform: translateY(-2px); filter: brightness(1.15); }
+    .skill-slot .sk {
+      position: absolute;
+      top: 3px;
+      left: 5px;
+      font-size: 9px;
+      font-weight: 800;
+      opacity: 0.85;
+      z-index: 3;
+    }
+    .skill-cd-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 0%;
+      background: rgba(13, 21, 18, 0.78);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .skill-cd-txt {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #f3f1ea;
+      pointer-events: none;
+      z-index: 4;
+    }
+    .skill-slot.on-cd { opacity: 0.72; cursor: default; }
+    body.has-skills #actionPrompt { bottom: 146px; }
+    @media (orientation: landscape) and (max-height: 560px), (pointer: coarse) and (orientation: landscape) {
+      .skill-bar { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px); gap: 6px; }
+      .skill-slot { width: 40px; height: 40px; border-radius: 11px; }
+      body.has-skills #actionPrompt { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 114px); }
+    }
+
     /* Camera Hint — compact single-line pill anchored neatly below #chatDock */
     .cam-hint {
       position: fixed; left: 18px; bottom: 18px; font-size: 11px; color: var(--secondary);

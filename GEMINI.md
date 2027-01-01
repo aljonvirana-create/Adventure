@@ -72,6 +72,7 @@ Vite proxies `/ws` to `server.py`. For production, run `npm run build`, then
 | `src/systems/market.ts` | Typed market catalog, daily deal seeding/discounts, mystery chest rolls, salvage values, and ember conversion rows. |
 | `src/systems/drops.ts` | Typed normal & rare weapon drop tables for chopping, mining, farming berries, and fishing (`Long Sword`, `Dual Sword`, etc.). |
 | `src/systems/mounts.ts` | Typed mount roster (`Trail Bike`, `Forest Horse`, `Giant Dire Dog`, `Elder Dragon`), costs, stat bonuses, and save normalization. |
+| `src/systems/skills.ts` | Strictly typed unlockable elemental/combat skills (`Thunder Storm [3]`, `Frost Nova [4]`, `Ember Wave [5]`, `Wind Dash [6]`), level gates, cooldowns, and damage scaling. |
 | `src/systems/buildables.ts` | Strictly typed modular 2u×2u buildable piece registry (9 pieces: Floor, Wood/Stone Wall, Roof/Ramp, Fence, Door, Camp Torch, Worktable, Storage Chest), grid snapping, cost checks, and compact `buildDeltas` normalization. |
 | `src/world/building.ts` | Strictly typed `InstancedMesh` renderer for player-built bases, dynamic hinged doors, pooled nearest-4 torch `PointLight`s, amber/red ghost preview, demolish highlight, and rotated AABB collision helper. |
 | `src/world/collision.ts` | Strictly typed pure safe-zone capsule, Camp Flare radius, `pushOutCircle`, and `slideOutsideRefuge` helpers. |

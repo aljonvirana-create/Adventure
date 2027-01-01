@@ -868,6 +868,42 @@ function HudOverlay() {
         {/* Subtle center crosshair (visible ONLY in First-Person POV) */}
         <div id="fpCrosshair" aria-hidden="true" />
 
+        {/* Minimalist Skill Bar (only unlocked skills appear — Lv 4/8/14/22) */}
+        <div id="skillBar" className="skill-bar hidden" aria-label="Skills">
+          <button type="button" id="skillBtn_thunder" className="skill-slot hidden" data-skill="thunder" title="Thunder Storm (3)">
+            <span className="sk">3</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+            </svg>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
+          </button>
+          <button type="button" id="skillBtn_frost" className="skill-slot hidden" data-skill="frost" title="Frost Nova (4)">
+            <span className="sk">4</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" />
+            </svg>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
+          </button>
+          <button type="button" id="skillBtn_ember" className="skill-slot hidden" data-skill="ember" title="Ember Wave (5)">
+            <span className="sk">5</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3c2 4 6 6 6 11a6 6 0 1 1-12 0c0-2.5 1.2-4.5 2.6-6.2.4 1.6 1.4 2.4 2.4 2.7-.2-2.8.1-5.4 1-7.5z" />
+            </svg>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
+          </button>
+          <button type="button" id="skillBtn_dash" className="skill-slot hidden" data-skill="dash" title="Wind Dash (6)">
+            <span className="sk">6</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9.6 4.6A2 2 0 1 1 11 8H2M17.6 9.6A2 2 0 1 1 19 13H2M12.6 19.4A2 2 0 1 0 14 16H2" />
+            </svg>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
+          </button>
+        </div>
+
         {/* Hotbar */}
         <div className="hotbar hud-glass">
           <button id="slotKnife" className="slot active">

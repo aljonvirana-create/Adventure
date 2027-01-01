@@ -2,6 +2,7 @@
 // Existing gameplay module; browser systems are separated from typed pure rules.
 import { DAILY_GOAL_DEFS, bloodMoonActive, createDailyGoalsState, findDailyGoal, normalizeDailyGoalsState, LEVEL_CAP, xpRequiredForLevel } from './systems/progression';
 import { nightCreatureDamage, nightCreatureMaxHp } from './systems/combat';
+import { SKILL_DEFS, computeSkillDamage, findSkillDef, getNewlyUnlockedSkill, getUnlockedSkills } from './systems/skills';
 import { SETTINGS_CHANGED_EVENT, SETTINGS_CLOSE_EVENT, SETTINGS_OPEN_EVENT, SETTINGS_SYNC_EVENT, loadSettings, normalizeSettings, saveSettings } from './systems/settings';
 import { AudioSystem } from './systems/audio';
 import { safeGetItem, safeReadJson, safeRemoveItem, safeSetItem, safeWriteJson, saveKeyFor, setStorageWarningHandler } from './systems/storage';
@@ -1467,6 +1468,27 @@ const _camTargetVec = new THREE.Vector3();
 
     let trees = [], rocks = [], bushes = [], fishes = [], particles = [], monsters = [], fireFlames = [], fireflies = [];
     let monsterSpawnTimer = 3;
+    // ---------- Unlockable Elemental & Combat Skills ----------
+    const skillCooldowns = { thunder: 0, frost: 0, ember: 0, dash: 0 };
+    const skillVfx = []; // { obj, life, maxLife, kind, expandTo?, baseY? }
+    const skillFlashLight = new THREE.PointLight(0x93c5fd, 0, 48, 1.4);
+    skillFlashLight.position.set(0, 12, 0);
+    scene.add(skillFlashLight);
+    let skillFlashTimer = 0;
+    const _skillRingGeo = new THREE.RingGeometry(0.78, 1.0, 32);
+    _skillRingGeo.rotateX(-Math.PI / 2);
+    const _skillSpikeGeo = new THREE.ConeGeometry(0.32, 1.65, 6);
+    const _boltSegGeo = new THREE.CylinderGeometry(0.055, 0.085, 1, 6);
+    const _boltHaloGeo = new THREE.CylinderGeometry(0.16, 0.24, 1, 6);
+    const _boltCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98 });
+    const _boltGlowMat = new THREE.MeshBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.34, depthWrite: false });
+    const _boltUp = new THREE.Vector3(0, 1, 0);
+    const _boltDir = new THREE.Vector3();
+    const _boltMid = new THREE.Vector3();
+    const _frostSpikeMat = new THREE.MeshStandardMaterial({
+      color: 0xbaf2ff, emissive: 0x38bdf8, emissiveIntensity: 0.55,
+      transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.25,
+    });
     const PACK_RESPAWN_SECS = 120;
     const packCooldowns = new Map(); // chunkKey -> timestamp (elapsedTime) when pack can respawn
     const spawnedPackChunks = new Set();
@@ -2931,6 +2953,10 @@ const _camTargetVec = new THREE.Vector3();
           m.rotY = Math.atan2(mx, mz);
         }
         if (spd > 0) {
+          if (m.freezeTimer > 0) {
+            m.freezeTimer = Math.max(0, m.freezeTimer - dt);
+            spd *= 0.28;
+          }
           let nx = m.x + mx * spd * dt;
           let nz = m.z + mz * spd * dt;
           const resolved = resolveWorldCollision(nx, nz, m.type === 'spider' ? 0.55 : 0.8, false);
@@ -4507,10 +4533,15 @@ const _camTargetVec = new THREE.Vector3();
       player.exp += amt * mult;
       while (player.level < LEVEL_CAP && player.exp >= player.nextExp) {
         player.exp -= player.nextExp;
+        const prevLevel = player.level;
         player.level++;
         player.nextExp = xpRequiredForLevel(player.level);
         recomputeMaxHp();
         player.hp = player.maxHp;
+        const unlockedSkill = getNewlyUnlockedSkill(prevLevel, player.level);
+        if (unlockedSkill) {
+          addFloatMsg(player.x, 3.6, player.z, `Skill Unlocked: ${unlockedSkill.name} [${unlockedSkill.key}]`, unlockedSkill.accentHex);
+        }
         if (PERK_CHOICES && [25, 50, 75].includes(player.level) && !player.perksClaimed[player.level]) {
           player.perksClaimed[player.level] = true;
           pendingPerkMilestones.push(player.level);
@@ -5716,6 +5747,27 @@ const _camTargetVec = new THREE.Vector3();
         strip.innerHTML = pills.join('');
       }
       if (!document.getElementById('bagModal').classList.contains('hidden') && bagKey() !== lastBagKey) renderBag();
+      // Update compact unlockable Skill Bar (hidden at Lv 1-3, shows only unlocked skills!)
+      const skillBar = document.getElementById('skillBar');
+      if (skillBar) {
+        const unlocked = getUnlockedSkills(player.level);
+        const showSkills = unlocked.length > 0 && gameMode === 'playing';
+        skillBar.classList.toggle('hidden', !showSkills);
+        document.body.classList.toggle('has-skills', showSkills);
+        for (const def of SKILL_DEFS) {
+          const btn = document.getElementById(`skillBtn_${def.id}`);
+          if (!btn) continue;
+          const isOpen = player.level >= def.reqLevel;
+          btn.classList.toggle('hidden', !isOpen);
+          if (!isOpen) continue;
+          const cd = skillCooldowns[def.id] || 0;
+          btn.classList.toggle('on-cd', cd > 0);
+          const fill = btn.querySelector('.skill-cd-fill');
+          const txt = btn.querySelector('.skill-cd-txt');
+          if (fill) fill.style.height = cd > 0 ? `${Math.min(100, (cd / def.cooldownSec) * 100).toFixed(1)}%` : '0%';
+          if (txt) txt.textContent = cd > 0 ? String(Math.ceil(cd)) : '';
+        }
+      }
       if (!document.getElementById('marketModal').classList.contains('hidden') && player.dailyClaimed.day !== dayNumber) renderMarket();
       renderDailyGoals();
 
@@ -5742,6 +5794,269 @@ const _camTargetVec = new THREE.Vector3();
       if (boarBoss && boarBoss.alive) {
         document.getElementById('bossHpText').textContent = `${Math.ceil(boarBoss.hp)} / ${boarBoss.maxHp}`;
         document.getElementById('bossHpBar').style.width = `${(boarBoss.hp / boarBoss.maxHp) * 100}%`;
+      }
+    }
+
+    // ---------- Realistic Elemental / Combat Skill Casting ----------
+    function spawnShockRing(x, z, colorHex, maxRadius, duration = 0.55, y = 0.08) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+      const mesh = new THREE.Mesh(_skillRingGeo, mat);
+      mesh.position.set(x, y, z);
+      mesh.scale.setScalar(0.4);
+      scene.add(mesh);
+      skillVfx.push({ obj: mesh, life: duration, maxLife: duration, kind: 'ring', expandTo: maxRadius, disposeMat: true });
+    }
+
+    function addBoltSegment(group, a, b, scaleMult = 1) {
+      _boltDir.subVectors(b, a);
+      const len = _boltDir.length();
+      if (len < 0.05) return;
+      _boltMid.addVectors(a, b).multiplyScalar(0.5);
+      _boltDir.normalize();
+      const core = new THREE.Mesh(_boltSegGeo, _boltCoreMat);
+      core.position.copy(_boltMid);
+      core.scale.set(scaleMult, len, scaleMult);
+      core.quaternion.setFromUnitVectors(_boltUp, _boltDir);
+      const halo = new THREE.Mesh(_boltHaloGeo, _boltGlowMat);
+      halo.position.copy(_boltMid);
+      halo.scale.set(scaleMult, len, scaleMult);
+      halo.quaternion.copy(core.quaternion);
+      group.add(halo, core);
+    }
+
+    function spawnLightningBolt(x, z, height = 24) {
+      const group = new THREE.Group();
+      const segs = 8;
+      const pts = [];
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const jitter = i === 0 || i === segs ? 0 : (1 - Math.abs(t - 0.5) * 1.3) * 1.45;
+        pts.push(new THREE.Vector3(
+          x + (Math.random() - 0.5) * jitter * 2,
+          height * (1 - t),
+          z + (Math.random() - 0.5) * jitter * 2,
+        ));
+      }
+      for (let i = 0; i < segs; i++) addBoltSegment(group, pts[i], pts[i + 1], 1);
+      // Branching forks for authentic thunderbolt silhouette
+      const forks = 2;
+      for (let f = 0; f < forks; f++) {
+        const startIdx = 1 + Math.floor(Math.random() * 4);
+        let prev = pts[startIdx].clone();
+        const dx = (Math.random() - 0.5) * 3.2;
+        const dz = (Math.random() - 0.5) * 3.2;
+        for (let k = 1; k <= 3; k++) {
+          const next = new THREE.Vector3(
+            prev.x + dx * 0.45 + (Math.random() - 0.5) * 0.65,
+            Math.max(0.2, prev.y - height * 0.11),
+            prev.z + dz * 0.45 + (Math.random() - 0.5) * 0.65,
+          );
+          addBoltSegment(group, prev, next, 0.52);
+          prev = next;
+        }
+      }
+      scene.add(group);
+      skillVfx.push({ obj: group, life: 0.36, maxLife: 0.36, kind: 'bolt' });
+      spawnShockRing(x, z, 0x93c5fd, 3.6, 0.44, 0.09);
+      spawnBurst(x, 0.6, z, 0xbfdbfe, 12, 6.0);
+    }
+
+    function applySkillHitToMonster(m, dmg, knockback = 0, freezeSec = 0, colorHex = '#93c5fd') {
+      if (m.isPack && m.packId) alertPack(m.packId);
+      m.hp -= dmg;
+      if (freezeSec > 0) m.freezeTimer = Math.max(m.freezeTimer || 0, freezeSec);
+      if (knockback > 0) {
+        const dx = m.x - player.x, dz = m.z - player.z;
+        const d = Math.hypot(dx, dz) || 1;
+        const pushed = resolveWorldCollision(m.x + (dx / d) * knockback, m.z + (dz / d) * knockback, m.type === 'spider' ? 0.55 : 0.8, false);
+        if (!isSafeZone(pushed.x, pushed.z) && !isInFlareField(pushed.x, pushed.z)) {
+          m.x = pushed.x; m.z = pushed.z;
+        }
+      }
+      addFloatMsg(m.x, 1.8, m.z, `-${dmg}`, colorHex);
+      if (m.hp <= 0) {
+        const xpMult = m.biomeXpMult || 1;
+        const mxp = Math.round((m.type === 'spider' ? 18 + player.level : 40 + player.level * 2) * xpMult);
+        spawnBurst(m.x, 0.6, m.z, m.type === 'spider' ? 0x8b7bb8 : 0xfbbf24, 14, 4.5);
+        worldGroup.remove(m.mesh);
+        disposeObject3D(m.mesh);
+        const idx = monsters.indexOf(m);
+        if (idx >= 0) monsters.splice(idx, 1);
+        recordDailyGoal('kills');
+        if (Math.random() < (m.biomeDropChance || 0.7)) {
+          if (m.type === 'spider') player.silk++;
+          else player.fangs++;
+        }
+        gainExp(mxp);
+        if (m.isPack && m.packId && !monsters.some(o => o.isPack && o.packId === m.packId)) {
+          spawnedPackChunks.delete(m.packId);
+          packCooldowns.set(m.packId, elapsedTime + PACK_RESPAWN_SECS);
+          addFloatMsg(m.x, 3.0, m.z, 'Pack cleared!', '#e3b959');
+        }
+      }
+    }
+
+    function applySkillHitToBoss(dmg, colorHex = '#93c5fd') {
+      if (!boarBoss || !boarBoss.alive) return;
+      const clamped = Math.min(350, dmg);
+      if (network.connected) {
+        sendNetwork('boss_damage', { dmg: clamped });
+        addFloatMsg(boarBoss.x, 2.8, boarBoss.z, `-${clamped}`, colorHex);
+        return;
+      }
+      boarBoss.hp = Math.max(0, boarBoss.hp - dmg);
+      addFloatMsg(boarBoss.x, 2.8, boarBoss.z, `-${dmg}`, colorHex);
+      if (boarBoss.hp <= 0) {
+        boarBoss.alive = false;
+        boarBoss.respawnTimer = 25;
+        screenShake = Math.max(screenShake, 0.36);
+        document.getElementById('bossBarContainer').classList.add('hidden');
+        AudioSys.levelUp();
+        spawnBurst(boarBoss.x, 1.2, boarBoss.z, 0xfbbf24, 28, 7.5);
+        const bossXp = Math.round(150 * Math.pow(1.35, player.bossTier || 0));
+        player.fangs += 3; player.silk += 1;
+        gainExp(bossXp);
+        addFloatMsg(boarBoss.x, 3.4, boarBoss.z, `Alpha Boar defeated! +${bossXp} XP`, '#e3b959');
+        player.bossTier = (player.bossTier || 0) + 1;
+      }
+    }
+
+    function castSkill(skillId) {
+      if (gameMode !== 'playing' || isGamePaused()) return;
+      const def = findSkillDef(skillId);
+      if (!def) return;
+      if (player.level < def.reqLevel) {
+        addFloatMsg(player.x, 2.4, player.z, `${def.name} unlocks at Lv ${def.reqLevel}`, '#a7b8ad');
+        return;
+      }
+      if ((skillCooldowns[def.id] || 0) > 0) return;
+
+      AudioSys.init();
+      skillCooldowns[def.id] = def.cooldownSec;
+      const dmg = computeSkillDamage(def, weaponDamage());
+
+      if (def.id === 'thunder') {
+        AudioSys.thunder();
+        screenShake = Math.max(screenShake, 0.32);
+        hitStopTimer = 0.03;
+        skillFlashLight.color.setHex(0xbfdbfe);
+        skillFlashLight.position.set(player.x, 14, player.z);
+        skillFlashTimer = 0.55;
+        spawnShockRing(player.x, player.z, 0x93c5fd, def.radius, 0.6, 0.1);
+        const targets = monsters.filter(m => Math.hypot(m.x - player.x, m.z - player.z) <= def.radius);
+        const bossInRange = boarBoss && boarBoss.alive && Math.hypot(boarBoss.x - player.x, boarBoss.z - player.z) <= def.radius;
+        let bolts = 0;
+        for (const m of [...targets]) {
+          if (bolts < 6) { spawnLightningBolt(m.x, m.z); bolts++; }
+          applySkillHitToMonster(m, dmg, 0.6, 0, '#93c5fd');
+        }
+        if (bossInRange) {
+          spawnLightningBolt(boarBoss.x, boarBoss.z, 28); bolts++;
+          applySkillHitToBoss(dmg, '#93c5fd');
+        }
+        while (bolts < 4) {
+          const ang = (bolts / 4) * Math.PI * 2 + Math.random() * 0.8;
+          const dist = 3.2 + Math.random() * 5.2;
+          spawnLightningBolt(player.x + Math.cos(ang) * dist, player.z + Math.sin(ang) * dist);
+          bolts++;
+        }
+        addFloatMsg(player.x, 2.8, player.z, 'THUNDER STORM!', '#93c5fd');
+      } else if (def.id === 'frost') {
+        AudioSys.frost();
+        screenShake = Math.max(screenShake, 0.18);
+        skillFlashLight.color.setHex(0x67e8f9);
+        skillFlashLight.position.set(player.x, 5, player.z);
+        skillFlashTimer = 0.35;
+        spawnShockRing(player.x, player.z, 0x67e8f9, def.radius, 0.65, 0.12);
+        const spikes = 10;
+        for (let i = 0; i < spikes; i++) {
+          const a = (i / spikes) * Math.PI * 2;
+          const r = 3.4 + (i % 2) * 2.2;
+          const spike = new THREE.Mesh(_skillSpikeGeo, _frostSpikeMat);
+          spike.position.set(player.x + Math.cos(a) * r, 0.72, player.z + Math.sin(a) * r);
+          spike.rotation.z = (Math.random() - 0.5) * 0.25;
+          spike.rotation.x = (Math.random() - 0.5) * 0.25;
+          scene.add(spike);
+          skillVfx.push({ obj: spike, life: 1.15, maxLife: 1.15, kind: 'spike', baseY: 0.72 });
+        }
+        spawnBurst(player.x, 0.8, player.z, 0xbaf2ff, 18, 5.5);
+        for (const m of [...monsters]) {
+          if (Math.hypot(m.x - player.x, m.z - player.z) <= def.radius) {
+            applySkillHitToMonster(m, dmg, 0.4, 4.0, '#67e8f9');
+          }
+        }
+        if (boarBoss && boarBoss.alive && Math.hypot(boarBoss.x - player.x, boarBoss.z - player.z) <= def.radius) {
+          applySkillHitToBoss(dmg, '#67e8f9');
+        }
+        addFloatMsg(player.x, 2.7, player.z, 'FROST NOVA!', '#67e8f9');
+      } else if (def.id === 'ember') {
+        AudioSys.emberWave();
+        screenShake = Math.max(screenShake, 0.28);
+        skillFlashLight.color.setHex(0xfb923c);
+        skillFlashLight.position.set(player.x, 4, player.z);
+        skillFlashTimer = 0.42;
+        spawnShockRing(player.x, player.z, 0xfb923c, def.radius, 0.55, 0.14);
+        spawnShockRing(player.x, player.z, 0xfde047, def.radius * 0.72, 0.45, 0.22);
+        spawnBurst(player.x, 0.7, player.z, 0xfb923c, 24, 7.5);
+        for (const m of [...monsters]) {
+          if (Math.hypot(m.x - player.x, m.z - player.z) <= def.radius) {
+            applySkillHitToMonster(m, dmg, 4.5, 0, '#fb923c');
+          }
+        }
+        if (boarBoss && boarBoss.alive && Math.hypot(boarBoss.x - player.x, boarBoss.z - player.z) <= def.radius) {
+          applySkillHitToBoss(dmg, '#fb923c');
+        }
+        addFloatMsg(player.x, 2.8, player.z, 'EMBER WAVE!', '#fb923c');
+      } else if (def.id === 'dash') {
+        AudioSys.windDash();
+        const dirX = Math.sin(player.rotY);
+        const dirZ = Math.cos(player.rotY);
+        spawnShockRing(player.x, player.z, 0xe3b959, 2.8, 0.35, 0.12);
+        for (let step = 1; step <= 8; step++) {
+          const nextPos = resolveWorldCollision(player.x + dirX * 1.0, player.z + dirZ * 1.0, 0.45, true, true);
+          player.x = nextPos.x;
+          player.z = nextPos.z;
+          if (step % 2 === 0) spawnBurst(player.x, 0.4, player.z, 0xf3f1ea, 4, 2.8);
+        }
+        spawnShockRing(player.x, player.z, 0xf3f1ea, 2.4, 0.3, 0.1);
+        addFloatMsg(player.x, 2.4, player.z, 'WIND DASH!', '#e3b959');
+      }
+      updateHUD();
+    }
+
+    function updateSkills(dt) {
+      for (const def of SKILL_DEFS) {
+        if (skillCooldowns[def.id] > 0) skillCooldowns[def.id] = Math.max(0, skillCooldowns[def.id] - dt);
+      }
+      if (skillFlashTimer > 0) {
+        skillFlashTimer = Math.max(0, skillFlashTimer - dt);
+        const flicker = Math.sin(skillFlashTimer * 48) > -0.2 ? 1 : 0.35;
+        skillFlashLight.intensity = (skillFlashTimer / 0.55) * 9.5 * flicker;
+      } else if (skillFlashLight.intensity > 0) {
+        skillFlashLight.intensity = 0;
+      }
+      for (let i = skillVfx.length - 1; i >= 0; i--) {
+        const fx = skillVfx[i];
+        fx.life -= dt;
+        const t = Math.max(0, Math.min(1, 1 - fx.life / fx.maxLife));
+        if (fx.kind === 'ring') {
+          fx.obj.scale.setScalar(0.5 + fx.expandTo * t);
+          if (fx.obj.material) fx.obj.material.opacity = (1 - t) * 0.85;
+        } else if (fx.kind === 'spike') {
+          const drop = fx.life < 0.25 ? (fx.life / 0.25) : 1;
+          fx.obj.position.y = fx.baseY * drop;
+          fx.obj.scale.y = Math.max(0.05, t < 0.12 ? t / 0.12 : drop);
+        } else if (fx.kind === 'bolt') {
+          fx.obj.visible = fx.life > 0.18 || Math.floor(fx.life * 60) % 2 === 0;
+        }
+        if (fx.life <= 0) {
+          scene.remove(fx.obj);
+          if (fx.disposeMat && fx.obj.material) fx.obj.material.dispose();
+          if (fx.disposeGeo) {
+            fx.obj.traverse(ch => { if (ch.geometry) ch.geometry.dispose(); });
+          }
+          skillVfx.splice(i, 1);
+        }
       }
     }
 
@@ -6691,6 +7006,7 @@ const _camTargetVec = new THREE.Vector3();
       }
 
       // Particles update
+      updateSkills(dt);
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;
@@ -6802,6 +7118,10 @@ const _camTargetVec = new THREE.Vector3();
         updateHUD();
       }
       if (k === '2' && player.hasAxe) { player.activeTool = 2; updateHeroToolVisual(); updateHUD(); }
+      if (k === '3' && !e.repeat && gameMode === 'playing') castSkill('thunder');
+      if (k === '4' && !e.repeat && gameMode === 'playing') castSkill('frost');
+      if (k === '5' && !e.repeat && gameMode === 'playing') castSkill('ember');
+      if (k === '6' && !e.repeat && gameMode === 'playing') castSkill('dash');
       if (k === 'escape') { if (buildMode) setBuildMode(false); document.getElementById('craftModal').classList.add('hidden'); document.getElementById('mapModal').classList.add('hidden'); document.getElementById('bagModal').classList.add('hidden'); document.getElementById('marketModal').classList.add('hidden'); window.dispatchEvent(new CustomEvent(SETTINGS_CLOSE_EVENT)); }
     });
     window.addEventListener('keyup', e => {
@@ -7216,6 +7536,9 @@ const _camTargetVec = new THREE.Vector3();
     });
     document.getElementById('slotFood').addEventListener('click', eatFood);
     document.getElementById('bagBtn').addEventListener('click', () => { AudioSys.click(); toggleBag(); });
+    document.querySelectorAll('[data-skill]').forEach(btn => {
+      btn.addEventListener('click', () => castSkill(btn.dataset.skill));
+    });
     const buildModeBtn = document.getElementById('buildModeBtn');
     if (buildModeBtn) buildModeBtn.addEventListener('click', () => { AudioSys.click(); setBuildMode(!buildMode); });
     const buildRotateBtn = document.getElementById('buildRotateBtn');

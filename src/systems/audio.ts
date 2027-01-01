@@ -249,4 +249,27 @@ export class AudioSystem {
       this.schedule(() => this.tone(n, n * 1.02, 0.18, 'sine', 0.11), i * 70),
     );
   }
+  public thunder(): void {
+    // Sharp electric crack followed by deep rolling thunder rumble
+    this.playNoiseBurst(0.14, 2400, 0.22);
+    this.schedule(() => this.playNoiseBurst(0.45, 520, 0.18), 55);
+    this.schedule(() => this.playNoiseBurst(1.15, 160, 0.16), 140);
+    this.tone(110, 38, 0.55, 'sawtooth', 0.08);
+    this.schedule(() => this.tone(68, 28, 0.9, 'triangle', 0.07), 160);
+  }
+  public frost(): void {
+    this.playNoiseBurst(0.32, 3400, 0.08);
+    [1318, 1760, 2093, 2637].forEach((n, i) =>
+      this.schedule(() => this.tone(n, n * 1.08, 0.24, 'sine', 0.055), i * 42),
+    );
+  }
+  public emberWave(): void {
+    this.playNoiseBurst(0.55, 620, 0.18);
+    this.tone(180, 62, 0.42, 'sawtooth', 0.1);
+    this.schedule(() => this.tone(260, 95, 0.35, 'triangle', 0.08), 70);
+  }
+  public windDash(): void {
+    this.playNoiseBurst(0.28, 1200, 0.12);
+    this.tone(360, 740, 0.16, 'sine', 0.05);
+  }
 }

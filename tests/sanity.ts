@@ -72,6 +72,13 @@ import {
 import { resolveWebSocketUrl } from '../src/systems/network';
 import { DEFAULT_SETTINGS, normalizeSettings } from '../src/systems/settings';
 import {
+  SKILL_DEFS,
+  computeSkillDamage,
+  findSkillDef,
+  getNewlyUnlockedSkill,
+  getUnlockedSkills,
+} from '../src/systems/skills';
+import {
   PERSONALITY_DEFS,
   findPersonalityDef,
   normalizeProfile,
@@ -443,6 +450,18 @@ test('Settings normalize cameraView safely with backward-compatible default', ()
   assert.equal(normalizeSettings({ cameraView: 'first' }).cameraView, 'first');
   assert.equal(normalizeSettings({ cameraView: 'invalid_mode' }).cameraView, 'third');
   assert.equal(normalizeSettings({ cameraSensitivity: 99 }).cameraSensitivity, 2.0);
+});
+
+test('Unlockable skills scale damage and unlock cleanly across levels', () => {
+  assert.equal(SKILL_DEFS.length, 4);
+  assert.equal(findSkillDef('thunder')?.reqLevel, 4);
+  assert.equal(getUnlockedSkills(1).length, 0);
+  assert.equal(getUnlockedSkills(4).length, 1);
+  assert.equal(getUnlockedSkills(25).length, 4);
+  assert.equal(getNewlyUnlockedSkill(3, 4)?.id, 'thunder');
+  assert.equal(getNewlyUnlockedSkill(4, 5), null);
+  assert.ok(computeSkillDamage(findSkillDef('thunder')!, 20) > 20);
+  assert.equal(computeSkillDamage(findSkillDef('dash')!, 20), 0);
 });
 
 console.log(`\nALL ${passed} SANITY CHECKS PASSED`);
