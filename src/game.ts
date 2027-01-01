@@ -583,7 +583,18 @@ const THREE: any = (window as any).THREE;
 
     // Shared scratch math objects (eliminates GC spikes inside hot loops)
     const _projVec = new THREE.Vector3();
-    const _camTargetVec = new THREE.Vector3();
+    const CAM_MIN_DIST = 0.0;
+const CAM_MAX_DIST = 26.0;
+const CAM_FIRST_PERSON_THRESHOLD = 1.35;
+const CAM_PRESETS = [
+  { name: 'Third-Person POV', dist: 11.5, pitch: 0.52 },
+  { name: 'Over-the-Shoulder', dist: 4.2, pitch: 0.24 },
+  { name: 'First-Person POV', dist: 0.0, pitch: 0.0 },
+];
+let camPresetIdx = 0;
+let isFirstPerson = false;
+const _lookTargetVec = new THREE.Vector3();
+const _camTargetVec = new THREE.Vector3();
     const _nightCol = new THREE.Color(0x0b1a20);
     const _morningCol = new THREE.Color(0x8bbcd0);
     const _dayCol = new THREE.Color(0x7cb8cf);
@@ -6198,6 +6209,8 @@ const THREE: any = (window as any).THREE;
 
       // Login showcase camera
       if (gameMode === 'login') {
+        isFirstPerson = false;
+        if (heroRig && heroRig.root) heroRig.root.visible = true;
         player.speed = 0;
         player.x = 0; player.z = 3.2;
         player.rotY = Math.sin(elapsedTime * 0.55) * 0.25 + 0.28;
@@ -6212,6 +6225,9 @@ const THREE: any = (window as any).THREE;
         // Playing: camera orbit keys
         if (keys['q']) camTargetYaw += dt * 1.9;
         if (keys['r']) camTargetYaw -= dt * 1.9;
+        // Roblox-style continuous camera zoom shortcuts (I = zoom in, O = zoom out)
+        if (keys['i']) camDist = Math.max(CAM_MIN_DIST, camDist - dt * (camDist < 3 ? 5 : 14));
+        if (keys['o']) camDist = Math.min(CAM_MAX_DIST, camDist + dt * (camDist < 3 ? 5 : 14));
         camYaw += (camTargetYaw - camYaw) * Math.min(1, dt * 10);
 
         if (!paused) {
@@ -6547,18 +6563,58 @@ const THREE: any = (window as any).THREE;
         animateHeroRig(dt);
         playerLantern.position.set(player.x, 2.2, player.z);
 
-        // Smooth third-person follow camera with dynamic pullback (sprint / mount / dragon)
+        // Roblox-style seamless POV camera (Third-Person <-> Over-the-Shoulder <-> First-Person)
         const _activeMount = (player.mounted && player.activeMount) ? findMountDef(player.activeMount) : null;
-        const _distBonus = _activeMount ? (_activeMount.canFlyOverWater ? 4.0 : 2.2) : (player.speed > 7.5 ? 1.2 : 0);
-        camCurrentDist += (camDist + _distBonus - camCurrentDist) * Math.min(1, dt * 4.5);
+        const _wantFirstPerson = camDist < CAM_FIRST_PERSON_THRESHOLD;
+        const _distBonus = _wantFirstPerson
+          ? 0
+          : (_activeMount ? (_activeMount.canFlyOverWater ? 4.0 : 2.2) : (player.speed > 7.5 ? 1.2 : 0));
+        const _targetDist = _wantFirstPerson ? 0 : (camDist + _distBonus);
+        camCurrentDist += (_targetDist - camCurrentDist) * Math.min(1, dt * 7.5);
+        isFirstPerson = camCurrentDist < CAM_FIRST_PERSON_THRESHOLD;
+        if (heroRig && heroRig.root) heroRig.root.visible = !isFirstPerson;
+
         const shakeX = (Math.random() - 0.5) * screenShake;
         const shakeY = (Math.random() - 0.5) * screenShake;
-        const cx = player.x + Math.sin(camYaw) * Math.cos(camPitch) * camCurrentDist + shakeX;
-        const cy = Math.sin(camPitch) * camCurrentDist + 1.4 + shakeY;
-        const cz = player.z + Math.cos(camYaw) * Math.cos(camPitch) * camCurrentDist;
-        _camTargetVec.set(cx, cy, cz);
-        camera.position.lerp(_camTargetVec, Math.min(1, dt * 8));
-        camera.lookAt(player.x, 1.35 + player.y * 0.55, player.z);
+
+        const baseEyeY = player.stance === 'lie'
+          ? 0.55
+          : (player.stance === 'sit' ? 1.05 : (player.swimming ? 1.38 : 1.56));
+        const mountLiftY = _activeMount ? (_activeMount.seatY + 0.96 + (_activeMount.hoverY || 0) * 0.5) : 0;
+        const eyeY = baseEyeY + player.y + mountLiftY;
+
+        if (isFirstPerson) {
+          // True First-Person eye camera looking straight along (camYaw, camPitch)
+          const fpPitch = Math.max(-0.85, Math.min(1.05, camPitch));
+          camPitch = fpPitch;
+          // Face camera yaw so clicking / F always hits what you're looking at
+          player.rotY = camYaw + Math.PI;
+          const fx = -Math.sin(camYaw) * Math.cos(fpPitch);
+          const fy = -Math.sin(fpPitch);
+          const fz = -Math.cos(camYaw) * Math.cos(fpPitch);
+          _camTargetVec.set(player.x + shakeX, eyeY + shakeY, player.z);
+          camera.position.lerp(_camTargetVec, Math.min(1, dt * 18));
+          _lookTargetVec.set(camera.position.x + fx * 12, camera.position.y + fy * 12, camera.position.z + fz * 12);
+          camera.lookAt(_lookTargetVec);
+        } else {
+          // Over-the-Shoulder / Third-Person orbit camera with subtle shoulder offset & ground clearance
+          const tpPitch = Math.max(0.04, Math.min(1.18, camPitch));
+          camPitch = tpPitch;
+          const shoulderMix = camCurrentDist < 6.5 ? Math.max(0, Math.min(1, (6.5 - camCurrentDist) / 2.5)) : 0;
+          const rightOffset = 0.78 * shoulderMix;
+          const rightX = Math.cos(camYaw) * rightOffset;
+          const rightZ = -Math.sin(camYaw) * rightOffset;
+          const cx = player.x + rightX + Math.sin(camYaw) * Math.cos(tpPitch) * camCurrentDist + shakeX;
+          const cz = player.z + rightZ + Math.cos(camYaw) * Math.cos(tpPitch) * camCurrentDist;
+          const rawCy = Math.sin(tpPitch) * camCurrentDist + (camCurrentDist < 6 ? eyeY : 1.4) + shakeY;
+          const groundFloor = getGroundY(cx, cz) + 0.35;
+          const cy = Math.max(groundFloor, rawCy);
+          _camTargetVec.set(cx, cy, cz);
+          camera.position.lerp(_camTargetVec, Math.min(1, dt * 9));
+          const lookY = camCurrentDist < 6 ? eyeY - 0.1 : (1.35 + player.y * 0.55);
+          _lookTargetVec.set(player.x + rightX * 0.85, lookY, player.z + rightZ * 0.85);
+          camera.lookAt(_lookTargetVec);
+        }
 
         updateContextPrompt();
         updateHUD();
@@ -6650,6 +6706,7 @@ const THREE: any = (window as any).THREE;
       if (k === 'e') eatFood();
       if (k === 'v' && !e.repeat) { AudioSys.init(); toggleLie(); }
       if (k === 'm' && !e.repeat && gameMode === 'playing') toggleMap();
+      if (k === 'p' && !e.repeat && gameMode === 'playing') cycleCameraPOV();
       if (k === 'b' && !e.repeat && gameMode === 'playing') toggleBag();
       if (k === 'k' && !e.repeat && gameMode === 'playing') toggleMarket();
       if (k === 'c' && !e.repeat && gameMode === 'playing') { AudioSys.click(); setBuildMode(!buildMode); }
@@ -6710,7 +6767,9 @@ const THREE: any = (window as any).THREE;
       }
       if (camDragMoved) {
         camTargetYaw -= dx * 0.0065 * cameraSensitivity;
-        camPitch = Math.max(0.12, Math.min(1.15, camPitch - dy * 0.004 * cameraSensitivity));
+        const minPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? -0.85 : 0.04;
+        const maxPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? 1.05 : 1.18;
+        camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch - dy * 0.004 * cameraSensitivity));
       }
     });
     window.addEventListener('mouseup', e => {
@@ -6723,8 +6782,21 @@ const THREE: any = (window as any).THREE;
       camDragMoved = false;
       if (wasClick && btn === 0 && gameMode === 'playing') { AudioSys.init(); performAction(); }
     });
+    function cycleCameraPOV() {
+      camPresetIdx = (camPresetIdx + 1) % CAM_PRESETS.length;
+      const preset = CAM_PRESETS[camPresetIdx];
+      camDist = preset.dist;
+      camPitch = preset.pitch;
+      AudioSys.click();
+      if (player) addFloatMsg(player.x, 2.5, player.z, preset.name, '#e3b959');
+    }
+
     renderer.domElement.addEventListener('wheel', e => {
-      camDist = Math.max(6, Math.min(20, camDist + e.deltaY * 0.01));
+      // Smooth Roblox-like zoom: precise near first-person, fast further out
+      const step = camDist <= 2.5 ? Math.sign(e.deltaY) * 0.55 : e.deltaY * 0.014 * Math.max(0.6, camDist / 10);
+      camDist = Math.max(CAM_MIN_DIST, Math.min(CAM_MAX_DIST, camDist + step));
+      // Snap cleanly to 0 when scrolled tightly inward so hero vanishes neatly
+      if (camDist < 0.7 && e.deltaY < 0) camDist = 0;
     }, { passive: true });
 
     // Virtual analog joystick (multi-touch safe via pointer events + setPointerCapture)
@@ -6784,25 +6856,52 @@ const THREE: any = (window as any).THREE;
     window.addEventListener('blur', resetJoystick);
     document.addEventListener('visibilitychange', () => { if (document.hidden) resetJoystick(); });
 
-    // Multi-touch right-thumb camera orbit (independent of left-thumb joystick)
+    // Multi-touch right-thumb camera orbit + 2-finger pinch-to-zoom (Roblox-style)
+    const activeCanvasTouches = new Map();
     let touchOrbitId = null;
     let touchOrbitX = 0;
     let touchOrbitY = 0;
+    let pinchLastDist = 0;
     renderer.domElement.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'touch' || touchOrbitId !== null) return;
-      touchOrbitId = e.pointerId;
-      touchOrbitX = e.clientX; touchOrbitY = e.clientY;
+      if (e.pointerType !== 'touch') return;
+      activeCanvasTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeCanvasTouches.size === 2) {
+        const pts = [...activeCanvasTouches.values()];
+        pinchLastDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        touchOrbitId = null;
+      } else if (touchOrbitId === null) {
+        touchOrbitId = e.pointerId;
+        touchOrbitX = e.clientX; touchOrbitY = e.clientY;
+      }
     });
     renderer.domElement.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'touch' || !activeCanvasTouches.has(e.pointerId)) return;
+      activeCanvasTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeCanvasTouches.size === 2) {
+        const pts = [...activeCanvasTouches.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (pinchLastDist > 0) {
+          const delta = pinchLastDist - dist;
+          camDist = Math.max(CAM_MIN_DIST, Math.min(CAM_MAX_DIST, camDist + delta * 0.045));
+        }
+        pinchLastDist = dist;
+        return;
+      }
       if (e.pointerId !== touchOrbitId) return;
       const dx = e.clientX - touchOrbitX;
       const dy = e.clientY - touchOrbitY;
       touchOrbitX = e.clientX; touchOrbitY = e.clientY;
       camTargetYaw -= dx * 0.007 * cameraSensitivity;
-      camPitch = Math.max(0.12, Math.min(1.15, camPitch - dy * 0.0045 * cameraSensitivity));
+      const minPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? -0.85 : 0.04;
+      const maxPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? 1.05 : 1.18;
+      camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch - dy * 0.0045 * cameraSensitivity));
       tutorialDragged = true;
     });
-    const endTouchOrbit = e => { if (e.pointerId === touchOrbitId) touchOrbitId = null; };
+    const endTouchOrbit = e => {
+      activeCanvasTouches.delete(e.pointerId);
+      if (activeCanvasTouches.size < 2) pinchLastDist = 0;
+      if (e.pointerId === touchOrbitId) touchOrbitId = null;
+    };
     renderer.domElement.addEventListener('pointerup', endTouchOrbit);
     renderer.domElement.addEventListener('pointercancel', endTouchOrbit);
 
@@ -7037,7 +7136,10 @@ const THREE: any = (window as any).THREE;
         location.reload();
       }, 120);
     });
-    document.getElementById('camResetBtn').addEventListener('click', () => { camTargetYaw = 0; camPitch = 0.52; camDist = 11.5; AudioSys.click(); });
+    document.getElementById('camResetBtn').addEventListener('click', () => {
+      if (gameMode === 'playing') cycleCameraPOV();
+      else { camTargetYaw = 0; camPitch = 0.52; camDist = 11.5; AudioSys.click(); }
+    });
     document.getElementById('endContinueBtn').addEventListener('click', () => { AudioSys.click(); endlessMode = true; document.getElementById('endModal').classList.add('hidden'); gameMode = 'playing'; });
     document.getElementById('endRestartBtn').addEventListener('click', () => { AudioSys.click(); initWorld(); gameMode = 'playing'; showStory(1); startTutorial(false); });
     document.getElementById('tutorialSkipBtn').addEventListener('mousedown', () => { AudioSys.click(); finishTutorial(false); });

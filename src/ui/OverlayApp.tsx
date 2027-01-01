@@ -561,7 +561,7 @@ function HudOverlay() {
                 </svg>
               </span>
             </button>
-            <button id="camResetBtn" className="icon-btn" title="Reset Camera" aria-label="Reset Camera">
+            <button id="camResetBtn" className="icon-btn" title="Switch POV (P) · Scroll / I / O" aria-label="Switch POV">
               <svg
                 width="17"
                 height="17"
