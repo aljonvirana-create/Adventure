@@ -6846,17 +6846,25 @@ const _camTargetVec = new THREE.Vector3();
       fpLastY = null;
       if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
     }
+    function isGamePaused() {
+      const portraitRotateBlocked = !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches);
+      const anyModalOpen = !isModalHidden('craftModal') || !isModalHidden('mapModal') || !isModalHidden('bagModal') || !isModalHidden('marketModal') || !isModalHidden('cookModal') || !isModalHidden('perkModal') || !isModalHidden('settingsModal') || !isModalHidden('adminModal');
+      return gameMode !== 'playing' || anyModalOpen || portraitRotateBlocked;
+    }
+
     renderer.domElement.addEventListener('mousedown', e => {
       if (e.button !== 0 && e.button !== 2) return;
       e.preventDefault(); // prevents double-click selection / stuck drag
+      const isPaused = isGamePaused();
       // Valorant-style mouse look: in First-Person POV, lock cursor on click; clicks attack immediately
-      if (isFirstPerson && gameMode === 'playing' && !paused) {
+      if (isFirstPerson && gameMode === 'playing' && !isPaused) {
         if (document.pointerLockElement !== renderer.domElement) {
-          try { renderer.domElement.requestPointerLock?.(); } catch {}
+          safeRequestPointerLock();
         }
         if (e.button === 0) { AudioSys.init(); performAction(); }
         return;
       }
+      if (isPaused) return;
       isOrbitDragging = true;
       camDragButton = e.button;
       camDragMoved = false;
@@ -6865,8 +6873,9 @@ const _camTargetVec = new THREE.Vector3();
       renderer.domElement.style.cursor = 'grabbing';
     });
     window.addEventListener('mousemove', e => {
+      const isPaused = isGamePaused();
       // Valorant-style free mouse-look (pointer lock works in both Third-Person & First-Person!)
-      if (gameMode === 'playing' && !paused) {
+      if (gameMode === 'playing' && !isPaused) {
         if (document.pointerLockElement === renderer.domElement) {
           camTargetYaw -= (e.movementX || 0) * 0.0024 * cameraSensitivity;
           const minPitch = isFirstPerson ? -0.85 : 0.04;
@@ -6934,7 +6943,7 @@ const _camTargetVec = new THREE.Vector3();
       } catch {}
     }
     function togglePointerLock() {
-      if (isCoarsePointer() || gameMode !== 'playing' || paused) return;
+      if (isCoarsePointer() || isGamePaused()) return;
       if (document.pointerLockElement === renderer.domElement) {
         try { document.exitPointerLock(); } catch {}
         addFloatMsg(player.x, 2.5, player.z, 'Mouse-Look Off', '#a7b8ad');
