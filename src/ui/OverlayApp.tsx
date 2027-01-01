@@ -997,42 +997,6 @@ function HudOverlay() {
             </span>
             <span className="sl">Bag</span>
           </button>
-          <button id="buildModeBtn" className="slot" title="Build Mode (C)" aria-pressed="false">
-            <span className="sk">C</span>
-            <span
-              className="si"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
-            </span>
-            <span className="sl">Build</span>
-          </button>
-        </div>
-
-        {/* Slim Build Mode palette (ONLY visible when Build Mode is active) */}
-        <div id="buildBar" className="hud-glass hidden" role="toolbar" aria-label="Build pieces">
-          <div id="buildPalette" className="build-palette" />
-          <div className="build-hints">
-            <span id="buildHintText">R Rotate · Click/F Place · X Remove · C Exit</span>
-            <div className="build-touch-actions">
-              <button type="button" id="buildRotateBtn" className="save-ghost-btn">Rotate</button>
-              <button type="button" id="buildRemoveBtn" className="save-ghost-btn">Remove</button>
-            </div>
-          </div>
         </div>
 
         {/* Touch Controls (Analog Joystick + Right-Thumb Action Cluster) */}

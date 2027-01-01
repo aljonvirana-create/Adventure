@@ -3171,17 +3171,9 @@ const _camTargetVec = new THREE.Vector3();
         });
         companions = companions.filter(c => c.networkId);
         (msg.players || []).forEach(addNetworkPeer);
-        if (Array.isArray(msg.builds) && buildRenderer) {
-          msg.builds.forEach(bp => {
-            if (bp && isBuildableId(bp.id)) buildRenderer.addPiece(buildDeltas, bp);
-          });
-        }
         if (msg.boss) applyNetworkBoss(msg.boss);
-      } else if (msg.type === 'build_place' && msg.piece && buildRenderer) {
-        if (isBuildableId(msg.piece.id)) {
-          buildRenderer.addPiece(buildDeltas, msg.piece);
-          saveGame(false);
-        }
+      } else if (msg.type === 'build_place') {
+        // Ignored — freeform building disabled cleanly per user preference
       } else if (msg.type === 'build_remove' && buildRenderer) {
         buildRenderer.removePiece(buildDeltas, Number(msg.gx) || 0, Number(msg.gz) || 0, Number(msg.layer) || 0);
         saveGame(false);
@@ -3859,7 +3851,8 @@ const _camTargetVec = new THREE.Vector3();
           setHeroModel(selectedHero);
         }
         worldDeltas = normalizeWorldDeltas(data.worldDeltas);
-        buildDeltas = normalizeBuildDeltas(data.buildDeltas);
+        // Clear accidentally placed build pieces so camp stays open and unobstructed
+        buildDeltas = {};
         if (buildRenderer) buildRenderer.rebuild(buildDeltas);
         clearAllChunks();
         updateChunkStreaming(true);
@@ -4714,15 +4707,7 @@ const _camTargetVec = new THREE.Vector3();
           };
         }).filter(Boolean)
       ];
-      const saveFooter = `<div class="save-actions-row">
-        <span id="saveSyncStatus" style="font-size:10.5px; font-weight:700; letter-spacing:0.06em; color:${syncState === 'saved' ? '#e3b959' : syncState === 'error' ? '#e0544e' : '#93a89c'};">${formatSyncStatusLabel(syncState)}</span>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
-          <button type="button" class="save-ghost-btn" data-bag-act="exportSave">Export</button>
-          <button type="button" class="save-ghost-btn" data-bag-act="importSave">Import</button>
-          <button type="button" class="save-ghost-btn${pendingNewGameConfirm ? ' btn-confirm-danger' : ''}" data-bag-act="newGame">${pendingNewGameConfirm ? 'Reset?' : 'New Game'}</button>
-        </div>
-        <input id="bagImportInput" type="file" accept=".json,application/json" style="display:none;" />
-      </div>`;
+      const saveFooter = '';
       list.innerHTML = msBanner + rows.map(r => `
         <div class="recipe-row">
           <div style="display:flex; gap:14px; align-items:center; min-width:0;">
@@ -5296,19 +5281,10 @@ const _camTargetVec = new THREE.Vector3();
       });
     }
 
-    function setBuildMode(next) {
-      buildMode = !!next && gameMode === 'playing';
-      if (!buildMode) {
-        buildRemoveMode = false;
-        if (buildRenderer) buildRenderer.clearGhost();
-      }
-      const bar = document.getElementById('buildBar');
-      const btn = document.getElementById('buildModeBtn');
-      const rmBtn = document.getElementById('buildRemoveBtn');
-      if (bar) bar.classList.toggle('hidden', !buildMode);
-      if (btn) { btn.classList.toggle('active', buildMode); btn.setAttribute('aria-pressed', String(buildMode)); }
-      if (rmBtn) rmBtn.classList.toggle('active', buildRemoveMode);
-      if (buildMode) renderBuildPalette();
+    function setBuildMode(_next) {
+      buildMode = false;
+      buildRemoveMode = false;
+      if (buildRenderer) buildRenderer.clearGhost();
     }
 
     function getBuildTargetCell() {
@@ -6802,7 +6778,7 @@ const _camTargetVec = new THREE.Vector3();
       if (k === 'l' && !e.repeat && gameMode === 'playing') toggleCameraViewPreset();
       if (k === 'b' && !e.repeat && gameMode === 'playing') toggleBag();
       if (k === 'k' && !e.repeat && gameMode === 'playing') toggleMarket();
-      if (k === 'c' && !e.repeat && gameMode === 'playing') { AudioSys.click(); setBuildMode(!buildMode); }
+      // Build Mode disabled cleanly per user preference
       if (k === 'r' && !e.repeat && buildMode) { AudioSys.click(); buildRot = (buildRot + 1) % 4; }
       if (k === 'x' && !e.repeat && buildMode) {
         AudioSys.click();
