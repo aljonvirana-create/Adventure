@@ -1342,10 +1342,60 @@ const _camTargetVec = new THREE.Vector3();
       };
     }
 
+    // ---------- First-Person Hand & Equipped Tool Viewmodel ----------
+    scene.add(camera);
+    const fpHandGroup = new THREE.Group();
+    const fpHandPivot = new THREE.Group();
+    const fpArmMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.052, 0.064, 0.42, 12),
+      matStd(0x2f6ba3, 0.78)
+    );
+    fpArmMesh.rotation.x = Math.PI * 0.44;
+    fpArmMesh.rotation.z = 0.22;
+    fpArmMesh.position.set(0.04, -0.05, 0.16);
+    const fpCuffMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.054, 0.054, 0.05, 12),
+      matStd(0x2b323b, 0.85)
+    );
+    fpCuffMesh.rotation.x = Math.PI * 0.44;
+    fpCuffMesh.rotation.z = 0.22;
+    fpCuffMesh.position.set(0.015, -0.01, 0.01);
+    const fpPalmMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.058, 12, 10),
+      matStd(0xf1c29d, 0.65)
+    );
+    fpPalmMesh.scale.set(0.95, 0.82, 1.15);
+    fpPalmMesh.position.set(0, 0.01, -0.05);
+    const fpThumbMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.025, 8, 8),
+      matStd(0xf1c29d, 0.65)
+    );
+    fpThumbMesh.scale.set(0.9, 1.1, 1.5);
+    fpThumbMesh.position.set(-0.048, 0.025, -0.065);
+    const fpToolAnchor = new THREE.Group();
+    fpToolAnchor.position.set(-0.02, 0.03, -0.08);
+    fpToolAnchor.rotation.set(-0.35, 0.25, 0.18);
+    fpHandPivot.add(fpArmMesh, fpCuffMesh, fpPalmMesh, fpThumbMesh, fpToolAnchor);
+    fpHandGroup.add(fpHandPivot);
+    fpHandGroup.position.set(0.28, -0.2, -0.62);
+    fpHandGroup.scale.setScalar(0.84);
+    fpHandGroup.visible = false;
+    camera.add(fpHandGroup);
+
+    function syncFirstPersonHandStyle(type) {
+      const isScout = type === 'scout';
+      fpArmMesh.material.color.setHex(isScout ? 0x505c40 : 0x2f6ba3);
+      fpCuffMesh.material.color.setHex(isScout ? 0x3b2a1c : 0x234f7a);
+      const skinHex = isScout ? 0xf6d4bc : 0xf1c29d;
+      fpPalmMesh.material.color.setHex(skinHex);
+      fpThumbMesh.material.color.setHex(skinHex);
+    }
+
     function updateHeroToolVisual() {
       if (!heroRig) return;
       const anchor = heroRig.toolAnchor;
       while (anchor.children.length) anchor.remove(anchor.children[0]);
+      while (fpToolAnchor.children.length) fpToolAnchor.remove(fpToolAnchor.children[0]);
 
       const usingAxe = player.activeTool === 2 && player.hasAxe;
       if (usingAxe) {
@@ -1383,6 +1433,10 @@ const _camTargetVec = new THREE.Vector3();
         blade.position.y = 0.52;
         anchor.add(grip, guard, blade);
       }
+      // Mirror equipped tool cleanly into the First-Person hand viewmodel
+      for (const child of anchor.children) {
+        fpToolAnchor.add(child.clone(true));
+      }
     }
 
     let heroRig = null;
@@ -1394,6 +1448,7 @@ const _camTargetVec = new THREE.Vector3();
       heroRig.root.position.set(player.x, 0, player.z);
       heroRig.root.rotation.y = player.rotY;
       scene.add(heroRig.root);
+      syncFirstPersonHandStyle(type);
       updateHeroToolVisual();
     }
 
@@ -6210,6 +6265,7 @@ const _camTargetVec = new THREE.Vector3();
       // Login showcase camera
       if (gameMode === 'login') {
         isFirstPerson = false;
+        fpHandGroup.visible = false;
         if (heroRig && heroRig.root) heroRig.root.visible = true;
         player.speed = 0;
         player.x = 0; player.z = 3.2;
@@ -6573,6 +6629,15 @@ const _camTargetVec = new THREE.Vector3();
         camCurrentDist += (_targetDist - camCurrentDist) * Math.min(1, dt * 7.5);
         isFirstPerson = camCurrentDist < CAM_FIRST_PERSON_THRESHOLD;
         if (heroRig && heroRig.root) heroRig.root.visible = !isFirstPerson;
+        fpHandGroup.visible = isFirstPerson;
+        if (isFirstPerson) {
+          const moveBob = Math.min(1, player.speed / 6.5);
+          const bobX = Math.sin(elapsedTime * 7.5) * 0.018 * moveBob + Math.sin(elapsedTime * 1.9) * 0.005;
+          const bobY = Math.abs(Math.cos(elapsedTime * 7.5)) * 0.022 * moveBob + Math.sin(elapsedTime * 2.1) * 0.006;
+          const sw = player.swingTimer > 0 ? Math.sin((player.swingTimer / 0.28) * Math.PI) : 0;
+          fpHandPivot.position.set(bobX - sw * 0.14, bobY + sw * 0.08, -sw * 0.12);
+          fpHandPivot.rotation.set(-sw * 0.85, sw * 0.42, sw * 0.28);
+        }
 
         const shakeX = (Math.random() - 0.5) * screenShake;
         const shakeY = (Math.random() - 0.5) * screenShake;
@@ -6741,13 +6806,20 @@ const _camTargetVec = new THREE.Vector3();
     });
 
     renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
-    // Hold the mouse button and drag to orbit the camera. A plain click (no drag) still acts.
+    // Strictly hold-only orbit: camera ONLY rotates while a mouse button is physically held down.
     let camDragButton = -1;
     let camDragMoved = false;
     let camDragStartX = 0;
     let camDragStartY = 0;
+    function cancelOrbitDrag() {
+      isOrbitDragging = false;
+      camDragButton = -1;
+      camDragMoved = false;
+      if (renderer && renderer.domElement) renderer.domElement.style.cursor = '';
+    }
     renderer.domElement.addEventListener('mousedown', e => {
       if (e.button !== 0 && e.button !== 2) return;
+      e.preventDefault(); // prevents double-click selection / stuck drag
       isOrbitDragging = true;
       camDragButton = e.button;
       camDragMoved = false;
@@ -6757,6 +6829,11 @@ const _camTargetVec = new THREE.Vector3();
     });
     window.addEventListener('mousemove', e => {
       if (!isOrbitDragging) return;
+      // Fail-safe: if no mouse button is physically held down, stop orbiting immediately
+      if ((e.buttons & 3) === 0) {
+        cancelOrbitDrag();
+        return;
+      }
       const dx = e.clientX - lastMouseX;
       const dy = e.clientY - lastMouseY;
       lastMouseX = e.clientX;
@@ -6774,14 +6851,13 @@ const _camTargetVec = new THREE.Vector3();
     });
     window.addEventListener('mouseup', e => {
       if (!isOrbitDragging) return;
-      isOrbitDragging = false;
-      renderer.domElement.style.cursor = '';
       const wasClick = !camDragMoved && e.button === camDragButton;
       const btn = camDragButton;
-      camDragButton = -1;
-      camDragMoved = false;
+      cancelOrbitDrag();
       if (wasClick && btn === 0 && gameMode === 'playing') { AudioSys.init(); performAction(); }
     });
+    document.addEventListener('mouseleave', cancelOrbitDrag);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelOrbitDrag(); });
     function cycleCameraPOV() {
       camPresetIdx = (camPresetIdx + 1) % CAM_PRESETS.length;
       const preset = CAM_PRESETS[camPresetIdx];
