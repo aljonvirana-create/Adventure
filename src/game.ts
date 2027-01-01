@@ -6880,7 +6880,7 @@ const _camTargetVec = new THREE.Vector3();
           camTargetYaw -= (e.movementX || 0) * 0.0024 * cameraSensitivity;
           const minPitch = isFirstPerson ? -0.85 : 0.04;
           const maxPitch = isFirstPerson ? 1.05 : 1.18;
-          camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch - (e.movementY || 0) * 0.0022 * cameraSensitivity));
+          camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch + (e.movementY || 0) * 0.0022 * cameraSensitivity));
           tutorialDragged = true;
           return;
         }
@@ -6890,7 +6890,7 @@ const _camTargetVec = new THREE.Vector3();
               const dx = Math.max(-120, Math.min(120, e.clientX - fpLastX));
               const dy = Math.max(-120, Math.min(120, e.clientY - fpLastY));
               camTargetYaw -= dx * 0.005 * cameraSensitivity;
-              camPitch = Math.max(-0.85, Math.min(1.05, camPitch - dy * 0.004 * cameraSensitivity));
+              camPitch = Math.max(-0.85, Math.min(1.05, camPitch + dy * 0.004 * cameraSensitivity));
               if (Math.abs(dx) + Math.abs(dy) > 2) tutorialDragged = true;
             }
             fpLastX = e.clientX;
@@ -6922,7 +6922,7 @@ const _camTargetVec = new THREE.Vector3();
         camTargetYaw -= dx * 0.0065 * cameraSensitivity;
         const minPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? -0.85 : 0.04;
         const maxPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? 1.05 : 1.18;
-        camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch - dy * 0.004 * cameraSensitivity));
+        camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch + dy * 0.004 * cameraSensitivity));
       }
     });
     window.addEventListener('mouseup', e => {
@@ -7087,7 +7087,7 @@ const _camTargetVec = new THREE.Vector3();
       camTargetYaw -= dx * 0.007 * cameraSensitivity;
       const minPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? -0.85 : 0.04;
       const maxPitch = camDist < CAM_FIRST_PERSON_THRESHOLD ? 1.05 : 1.18;
-      camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch - dy * 0.0045 * cameraSensitivity));
+      camPitch = Math.max(minPitch, Math.min(maxPitch, camPitch + dy * 0.0045 * cameraSensitivity));
       tutorialDragged = true;
     });
     const endTouchOrbit = e => {
