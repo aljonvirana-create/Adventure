@@ -138,9 +138,29 @@
 
     /* In-game HUD */
     #gameHUD { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
-    .hud-tl { position: fixed; top: 18px; left: 18px; width: 250px; border-radius: 16px; padding: 13px 15px 11px; pointer-events: auto; background: rgba(20, 22, 26, 0.84); }
-    .hud-tr { position: fixed; top: 18px; right: 18px; width: 326px; display: flex; flex-direction: column; gap: 14px; pointer-events: auto; }
-    .hud-tr > div:first-child { gap: 4px !important; }
+    .hud-tl { position: fixed; top: 18px; left: 18px; width: 274px; border-radius: 16px; padding: 13px 15px 11px; pointer-events: auto; background: rgba(20, 22, 26, 0.84); }
+    .hud-tl-stats {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      margin-top: 9px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; color: #93a89c;
+    }
+    .hud-stat-item { white-space: nowrap; }
+    .hud-food-btn {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 24px; padding: 0 8px; border-radius: 999px;
+      border: 1px solid rgba(227, 185, 89, 0.42);
+      background: rgba(227, 185, 89, 0.12);
+      color: #f3f1ea; font-size: 10.5px; font-weight: 800; line-height: 1;
+      cursor: pointer; pointer-events: auto; flex-shrink: 0;
+      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+    .hud-food-btn:hover:not(.empty) { border-color: #e3b959; background: rgba(227, 185, 89, 0.22); transform: translateY(-1px); }
+    .hud-food-btn.empty { opacity: 0.45; border-color: rgba(243, 241, 234, 0.14); background: rgba(243, 241, 234, 0.04); }
+    .hud-food-btn svg { color: #e3b959; flex-shrink: 0; }
+    .hud-food-btn.empty svg { color: #93a89c; }
+    .hud-food-key { font-size: 8.5px; font-weight: 800; color: #e3b959; opacity: 0.85; padding-left: 2px; border-left: 1px solid rgba(243,241,234,0.16); }
+    .hud-food-btn.empty .hud-food-key { color: #93a89c; }
+    .hud-tr { position: fixed; top: 18px; right: 18px; width: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; pointer-events: auto; }
+    .hud-tr > div:first-child { gap: 4px !important; flex-wrap: nowrap; }
     .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .lvl-badge {
       position: absolute; right: -1px; bottom: -1px; width: 22px; height: 22px; border-radius: 999px; z-index: 2;
@@ -166,12 +186,19 @@
     .bar-fill.fill-exp { background: #5b9bd5; }
 
     .icon-btn {
+      position: relative;
       width: 32px; height: 32px; flex-shrink: 0; border-radius: 0; border: 0;
       background: transparent; color: #f3f1ea; font-size: 13px; cursor: pointer; pointer-events: auto;
       display: flex; align-items: center; justify-content: center; text-decoration: none;
       transition: color 0.15s, opacity 0.15s;
     }
     .icon-btn:hover { color: #e3b959; opacity: 0.9; }
+    .icon-btn.craft-ready::after {
+      content: ''; position: absolute; top: 4px; right: 4px;
+      width: 6px; height: 6px; border-radius: 999px;
+      background: #e3b959; box-shadow: 0 0 0 1.5px rgba(13, 21, 18, 0.9);
+      pointer-events: none;
+    }
     #chatDock { position: fixed; left: 18px; bottom: 68px; z-index: 22; width: 236px; pointer-events: auto; }
     #chatStatus { width: 7px; height: 7px; border-radius: 50%; background: #89958d; display: inline-block; margin-right: 7px; }
     #chatStatus.online { background: #72c58a; box-shadow: 0 0 8px rgba(114,197,138,.7); }
@@ -237,7 +264,7 @@
     }
 
     /* Collapsible Quest Card */
-    .quest-card { border-radius: 20px; padding: 16px 18px; transition: padding 0.16s ease, border-radius 0.16s ease; }
+    .quest-card { width: 326px; border-radius: 20px; padding: 16px 18px; transition: padding 0.16s ease, border-radius 0.16s ease; }
     .quest-card-head { margin-bottom: 8px; transition: margin 0.16s ease; }
     .quest-card.collapsed {
       padding: 9px 14px;
@@ -283,56 +310,31 @@
     body.fp-mode #gameContainer canvas { cursor: none; }
     body.fp-mode #gameContainer canvas { cursor: none; }
 
-    /* Minimalist Unlockable Skill Bar (floats cleanly right above .hotbar) */
-    .skill-bar {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: 92px;
-      display: flex;
-      gap: 8px;
-      z-index: 23;
-      pointer-events: auto;
-    }
-    .skill-bar.hidden { display: none; }
-    .skill-slot {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      border-radius: 13px;
-      border: 1px solid rgba(227, 185, 89, 0.42);
-      background: rgba(13, 21, 18, 0.78);
-      color: #f3f1ea;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
+    /* Inline Combat Hotbar Skill Slots (always visible — muted when locked, glowing when unlocked) */
+    .hotbar .skill-slot {
       overflow: hidden;
-      backdrop-filter: blur(10px);
-      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease;
+      background: rgba(243, 241, 234, 0.04);
+      border: 1px solid rgba(243, 241, 234, 0.10);
+      color: var(--paper);
+      transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
     }
-    .skill-slot.hidden { display: none; }
-    .skill-slot[data-skill="thunder"] { color: #93c5fd; border-color: rgba(147, 197, 253, 0.45); }
-    .skill-slot[data-skill="frost"] { color: #67e8f9; border-color: rgba(103, 232, 249, 0.45); }
-    .skill-slot[data-skill="ember"] { color: #fb923c; border-color: rgba(251, 146, 60, 0.45); }
-    .skill-slot[data-skill="dash"] { color: #e3b959; border-color: rgba(227, 185, 89, 0.5); }
-    .skill-slot:hover:not(.on-cd) { transform: translateY(-2px); filter: brightness(1.15); }
-    .skill-slot .sk {
-      position: absolute;
-      top: 3px;
-      left: 5px;
-      font-size: 9px;
-      font-weight: 800;
-      opacity: 0.85;
-      z-index: 3;
-    }
+    .hotbar .skill-slot.locked { opacity: 0.44; border-style: dashed; color: #a7b8ad; }
+    .hotbar .skill-slot.locked:hover { opacity: 0.72; }
+    .hotbar .skill-slot.unlocked[data-skill="thunder"] { color: #93c5fd; border-color: rgba(147, 197, 253, 0.48); background: rgba(147, 197, 253, 0.09); }
+    .hotbar .skill-slot.unlocked[data-skill="frost"] { color: #67e8f9; border-color: rgba(103, 232, 249, 0.48); background: rgba(103, 232, 249, 0.09); }
+    .hotbar .skill-slot.unlocked[data-skill="ember"] { color: #fb923c; border-color: rgba(251, 146, 60, 0.48); background: rgba(251, 146, 60, 0.09); }
+    .hotbar .skill-slot.unlocked[data-skill="dash"] { color: #e3b959; border-color: rgba(227, 185, 89, 0.52); background: rgba(227, 185, 89, 0.11); }
+    .hotbar .skill-slot.unlocked:hover:not(.on-cd) { transform: translateY(-2px); filter: brightness(1.14); }
+    .hotbar .skill-slot .sk { z-index: 3; }
+    .hotbar .skill-slot .si, .hotbar .skill-slot .sl { position: relative; z-index: 1; }
+    .hotbar .skill-slot.unlocked .sl { color: currentColor; opacity: 0.9; }
     .skill-cd-fill {
       position: absolute;
       left: 0;
       right: 0;
       bottom: 0;
       height: 0%;
-      background: rgba(13, 21, 18, 0.78);
+      background: rgba(13, 21, 18, 0.80);
       pointer-events: none;
       z-index: 2;
     }
@@ -342,19 +344,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 800;
       color: #f3f1ea;
       pointer-events: none;
       z-index: 4;
     }
-    .skill-slot.on-cd { opacity: 0.72; cursor: default; }
-    body.has-skills #actionPrompt { bottom: 146px; }
-    @media (orientation: landscape) and (max-height: 560px), (pointer: coarse) and (orientation: landscape) {
-      .skill-bar { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 68px); gap: 6px; }
-      .skill-slot { width: 40px; height: 40px; border-radius: 11px; }
-      body.has-skills #actionPrompt { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 114px); }
-    }
+    .hotbar .skill-slot.on-cd { opacity: 0.72; cursor: default; }
 
     /* Camera Hint — compact single-line pill anchored neatly below #chatDock */
     .cam-hint {
@@ -667,7 +663,6 @@
         border-radius: 16px; z-index: 24;
       }
       .hotbar .slot { width: 52px; height: 54px; border-radius: 13px; }
-      .hotbar #openCraftBtn { width: 56px !important; }
       .slot .si { font-size: 19px; }
       .slot .sl { font-size: 9px; letter-spacing: 0.06em; }
       .slot .sk { top: 3px; left: 5px; font-size: 9px; }
@@ -698,7 +693,6 @@
       .hud-tr > div:first-child > div:first-child { padding: 7px 9px !important; }
       .hotbar { gap: 3px; padding: 5px; }
       .hotbar .slot { width: 48px; height: 52px; }
-      .hotbar #openCraftBtn { width: 52px !important; }
     }
 
     /* Mobile landscape HUD (horizontal phones, safe-area aware, wide open center viewport) */
@@ -720,13 +714,15 @@
       .hud-tl {
         top: max(8px, env(safe-area-inset-top));
         left: max(10px, env(safe-area-inset-left));
-        width: min(210px, 31vw);
+        width: min(226px, 33vw);
         padding: 9px 11px 8px; border-radius: 14px;
       }
       .hud-tl .portrait-wrap { width: 44px; height: 44px; flex-shrink: 0; }
       .hud-tl .portrait-face { font-size: 20px; }
       .hud-tl .lvl-badge { width: 18px; height: 18px; font-size: 9px; }
-      .hud-tl > div:last-child { margin-top: 6px !important; font-size: 9.5px !important; gap: 6px !important; }
+      .hud-tl-stats { margin-top: 6px; font-size: 9px; gap: 4px; }
+      .hud-food-btn { height: 26px; padding: 0 7px; font-size: 10px; }
+      .hud-food-key { display: none; }
       #hudZoneLabel { margin-top: 4px !important; font-size: 9.5px !important; }
 
       .hud-tr {
@@ -737,9 +733,9 @@
         gap: 6px;
         align-items: flex-end;
       }
-      .hud-tr > div:first-child { gap: 3px !important; flex-wrap: nowrap; }
-      .hud-tr .icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-      .hud-tr > div:first-child > div:first-child { padding: 6px 9px !important; font-size: 11px !important; min-height: 36px; }
+      .hud-tr > div:first-child { gap: 2px !important; flex-wrap: nowrap; }
+      .hud-tr .icon-btn { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+      .hud-tr > div:first-child > div:first-child { padding: 6px 8px !important; font-size: 10.5px !important; min-height: 34px; }
       .hud-tr > div:nth-child(2) {
         width: min(192px, 28vw);
         margin-right: 92px;
@@ -759,7 +755,7 @@
       }
 
       #chatDock {
-        top: calc(max(8px, env(safe-area-inset-top)) + 146px);
+        top: calc(max(8px, env(safe-area-inset-top)) + 158px);
         left: max(10px, env(safe-area-inset-left));
         bottom: auto;
         width: min(176px, 26vw);
@@ -771,7 +767,6 @@
         padding: 5px 6px; gap: 4px; border-radius: 14px; z-index: 24;
       }
       .hotbar .slot { width: 46px; height: 46px; border-radius: 11px; }
-      .hotbar #openCraftBtn { width: 50px !important; }
       .slot .si { font-size: 17px; }
       .slot .sl { font-size: 8.5px; letter-spacing: 0.05em; }
       .slot .sk { top: 2px; left: 4px; font-size: 8.5px; }
@@ -1383,23 +1378,35 @@
 .mkt-res-pill.amber b { color: #e3b959; }
 .mkt-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
   padding: 4px;
   border-radius: 14px;
   background: rgba(13, 21, 18, 0.65);
   border: 1px solid rgba(243, 241, 234, 0.08);
 }
 .mkt-tab {
+  position: relative;
   min-height: 36px;
+  padding: 0 4px;
   border: none;
   border-radius: 10px;
   background: transparent;
   color: #93a89c;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.14s, color 0.14s;
+}
+.mkt-tab-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #e3b959;
+  margin-left: 4px;
+  vertical-align: middle;
 }
 .mkt-tab:hover { color: #f3f1ea; }
 .mkt-tab.active {

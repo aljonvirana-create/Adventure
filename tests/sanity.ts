@@ -454,6 +454,7 @@ test('Settings normalize cameraView safely with backward-compatible default', ()
 
 test('Unlockable skills scale damage and unlock cleanly across levels', () => {
   assert.equal(SKILL_DEFS.length, 4);
+  assert.deepEqual(SKILL_DEFS.map((s) => s.key), ['2', '3', '4', '5']);
   assert.equal(findSkillDef('thunder')?.reqLevel, 4);
   assert.equal(getUnlockedSkills(1).length, 0);
   assert.equal(getUnlockedSkills(4).length, 1);

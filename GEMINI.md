@@ -72,7 +72,7 @@ Vite proxies `/ws` to `server.py`. For production, run `npm run build`, then
 | `src/systems/market.ts` | Typed market catalog, daily deal seeding/discounts, mystery chest rolls, salvage values, and ember conversion rows. |
 | `src/systems/drops.ts` | Typed normal & rare weapon drop tables for chopping, mining, farming berries, and fishing (`Long Sword`, `Dual Sword`, etc.). |
 | `src/systems/mounts.ts` | Typed mount roster (`Trail Bike`, `Forest Horse`, `Giant Dire Dog`, `Elder Dragon`), costs, stat bonuses, and save normalization. |
-| `src/systems/skills.ts` | Strictly typed unlockable elemental/combat skills (`Thunder Storm [3]`, `Frost Nova [4]`, `Ember Wave [5]`, `Wind Dash [6]`), level gates, cooldowns, and damage scaling. |
+| `src/systems/skills.ts` | Strictly typed unlockable elemental/combat skills (`Thunder Storm [2]`, `Frost Nova [3]`, `Ember Wave [4]`, `Wind Dash [5]`), level gates, cooldowns, and damage scaling. |
 | `src/systems/buildables.ts` | Strictly typed modular 2u×2u buildable piece registry (9 pieces: Floor, Wood/Stone Wall, Roof/Ramp, Fence, Door, Camp Torch, Worktable, Storage Chest), grid snapping, cost checks, and compact `buildDeltas` normalization. |
 | `src/world/building.ts` | Strictly typed `InstancedMesh` renderer for player-built bases, dynamic hinged doors, pooled nearest-4 torch `PointLight`s, amber/red ghost preview, demolish highlight, and rotated AABB collision helper. |
 | `src/world/collision.ts` | Strictly typed pure safe-zone capsule, Camp Flare radius, `pushOutCircle`, and `slideOutsideRefuge` helpers. |
@@ -165,9 +165,9 @@ Vite proxies `/ws` to `server.py`. For production, run `npm run build`, then
   "Saved game found — Day X · Level Y" and a Continue button when a save exists for the
   typed name; **New Game** is a two-tap erase. **Export/Import** move the save as a
   `.json` file (`exportSaveFile`, `handleImportFile`).
-- **Bag:** `renderBag()` / `toggleBag()` — inventory modal (B key or hotbar 🎒 slot).
-  Wood, Stone, Food (with Eat), and tools (Equip/Equipped state) live here so the hotbar
-  stays lean: only `[1] knife · [2] axe · [E] food · [U] craft · [B] bag`. Counts keep
+- **Bag:** `renderBag()` / `toggleBag()` — inventory modal (`B` key or top-right `#bagBtn` icon next to Market).
+  Wood, Stone, Food (with Eat), and tools (Equip/Equipped state) live here. Food quick-eat (`#slotFood`, `E`) sits beside Hunger inside the top-left profile card so the bottom **combat hotbar** stays purely combat:
+  `[1] weapon/tool (Fist/Stone/Knife/Axe/Sword) · [2] Storm · [3] Frost · [4] Ember · [5] Dash` (all 4 skills shown from Lv 1; dimmed with `Lv 4/8/14/22` until unlocked; Iron Axe auto-applies on trees). Counts keep
   the legacy ids `hudWoodCount`/`hudStoneCount` inside the bag list template.
 - **Accounts & servers:** local browser accounts (`wildbound_accounts`, demo hash) with a
   **Sign In to Continue** gate; these are not server-authenticated accounts. Start the
@@ -195,7 +195,7 @@ Vite proxies `/ws` to `server.py`. For production, run `npm run build`, then
   catch 2 fish. Completion grants 10?16 Embers and 30?45 XP immediately; progress and
   claimed ids save with the player. The expandable count sits inside the existing quest
   panel to avoid adding another HUD panel.
-- **Market:** `MARKET_ITEMS` / `CONVERT_ROWS` / `getDailyDeals()` in `src/systems/market.ts`, rendered by `renderMarket()` in `src/game.ts` (🛒 button / K key). Requirement-gated,
+- **Market & Craft:** `MARKET_ITEMS` / `CONVERT_ROWS` / `getDailyDeals()` in `src/systems/market.ts`, rendered by `renderMarket()` in `src/game.ts` (top-right `#marketBtn` / `K` key, or `U` key straight to the `Craft` tab). Five compact tabs (`Deals` · `Gear` · `Mounts` · `Craft` · `Exchange`), with an amber craft-ready dot on `#marketBtn` and the `Craft` tab whenever a recipe can be crafted. Requirement-gated,
   one-time permanent gear bought with wood/stone: swords `+40/80/120% damage` by tier
   (`weaponDamage()`), Vitality/Warding charms `+40/+80 Max HP`, Swift Boots `+12% speed`.
   Owned gear also lists in the Bag. Persisted fields: `swordTier`, `gearVitality`,

@@ -4,7 +4,7 @@ export type SkillId = 'thunder' | 'frost' | 'ember' | 'dash';
 
 export interface SkillDef {
   id: SkillId;
-  key: '3' | '4' | '5' | '6';
+  key: '2' | '3' | '4' | '5';
   name: string;
   shortName: string;
   reqLevel: number;
@@ -19,7 +19,7 @@ export interface SkillDef {
 export const SKILL_DEFS: readonly SkillDef[] = [
   {
     id: 'thunder',
-    key: '3',
+    key: '2',
     name: 'Thunder Storm',
     shortName: 'Storm',
     reqLevel: 4,
@@ -32,7 +32,7 @@ export const SKILL_DEFS: readonly SkillDef[] = [
   },
   {
     id: 'frost',
-    key: '4',
+    key: '3',
     name: 'Frost Nova',
     shortName: 'Frost',
     reqLevel: 8,
@@ -45,7 +45,7 @@ export const SKILL_DEFS: readonly SkillDef[] = [
   },
   {
     id: 'ember',
-    key: '5',
+    key: '4',
     name: 'Ember Wave',
     shortName: 'Ember',
     reqLevel: 14,
@@ -58,7 +58,7 @@ export const SKILL_DEFS: readonly SkillDef[] = [
   },
   {
     id: 'dash',
-    key: '6',
+    key: '5',
     name: 'Wind Dash',
     shortName: 'Dash',
     reqLevel: 22,

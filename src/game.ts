@@ -2,7 +2,7 @@
 // Existing gameplay module; browser systems are separated from typed pure rules.
 import { DAILY_GOAL_DEFS, bloodMoonActive, createDailyGoalsState, findDailyGoal, normalizeDailyGoalsState, LEVEL_CAP, xpRequiredForLevel } from './systems/progression';
 import { nightCreatureDamage, nightCreatureMaxHp } from './systems/combat';
-import { SKILL_DEFS, computeSkillDamage, findSkillDef, getNewlyUnlockedSkill, getUnlockedSkills } from './systems/skills';
+import { SKILL_DEFS, computeSkillDamage, findSkillDef, getNewlyUnlockedSkill } from './systems/skills';
 import { SETTINGS_CHANGED_EVENT, SETTINGS_CLOSE_EVENT, SETTINGS_OPEN_EVENT, SETTINGS_SYNC_EVENT, loadSettings, normalizeSettings, saveSettings } from './systems/settings';
 import { AudioSystem } from './systems/audio';
 import { safeGetItem, safeReadJson, safeRemoveItem, safeSetItem, safeWriteJson, saveKeyFor, setStorageWarningHandler } from './systems/storage';
@@ -3752,7 +3752,7 @@ const _camTargetVec = new THREE.Vector3();
       if (player.swimming) tutorialDone.swim = true;
       if (player.bunnyHop) tutorialDone.bunny = true;
       if (player.swingTimer > 0) tutorialDone.action = true;
-      if (!document.getElementById('craftModal').classList.contains('hidden')) tutorialDone.craft = true;
+      if (!document.getElementById('craftModal').classList.contains('hidden') || (!document.getElementById('marketModal').classList.contains('hidden') && marketTab === 'craft')) tutorialDone.craft = true;
 
       const idx = TUTORIAL_STEPS.findIndex(st => !tutorialDone[st.id]);
       if (idx === -1) { finishTutorial(true); return; }
@@ -4681,8 +4681,8 @@ const _camTargetVec = new THREE.Vector3();
         { icon: '🪨', name: 'Stone', desc: 'Mine rocks with F — tools & upgrades', meta: '× <span id="hudStoneCount">' + player.stone + '</span>' },
         { icon: '🐟', name: 'Food', desc: 'Fish & berries — press E to eat', meta: '× ' + player.food, btn: player.food > 0 ? 'Eat' : null, act: 'eat' },
         { icon: '✦', name: 'Camp Flare', desc: 'Deploy a 90s refuge that drives night creatures back', meta: `× ${player.flares}`, btn: player.flares > 0 && !(flareField && flareField.timer > 0) ? 'Deploy' : null, act: 'flare' },
-        { icon: toolIcons[player.knifeTier], name: toolNames[player.knifeTier], desc: 'Hand weapon — press 1 to equip', meta: player.activeTool === 1 ? 'Equipped' : '', btn: player.activeTool === 1 ? null : 'Equip', act: 'knife' },
-        { icon: '🪓', name: 'Iron Axe', desc: player.hasAxe ? 'Chops trees fast — press 2 to equip' : 'Not crafted yet — press U (3 Stone + 1 Wood)', meta: player.activeTool === 2 ? 'Equipped' : '', btn: player.hasAxe && player.activeTool !== 2 ? 'Equip' : null, act: 'axe' },
+        { icon: toolIcons[player.knifeTier], name: toolNames[player.knifeTier], desc: 'Primary hand weapon — slot 1', meta: player.activeTool === 1 ? 'Equipped' : '', btn: player.activeTool === 1 ? null : 'Equip', act: 'knife' },
+        { icon: '🪓', name: 'Iron Axe', desc: player.hasAxe ? 'Chops trees fast (auto-used on trees)' : 'Not crafted yet — Market → Craft (U)', meta: player.hasAxe ? (player.activeTool === 2 ? 'Equipped' : 'Auto-use') : '', btn: player.hasAxe && player.activeTool !== 2 ? 'Equip' : null, act: 'axe' },
         { icon: '⚔️', name: player.swordTier >= 3 ? 'Masterwork Sword' : player.swordTier === 2 ? 'Hunter Sword' : player.swordTier === 1 ? 'Iron Sword' : 'No Sword', desc: player.swordTier > 0 ? `Weapon bonus +${player.swordTier * 40}% damage` : 'Buy a sword at the Market (🛒 top-right)', meta: player.swordTier > 0 ? 'Owned' : '' },
         ...(player.gearVitality ? [{ icon: '🧿', name: 'Vitality Charm', desc: '+40 Max HP', meta: 'Owned' }] : []),
         ...(player.swiftBoots ? [{ icon: '🥾', name: 'Swift Boots', desc: '+12% move speed', meta: 'Owned' }] : []),
@@ -4851,7 +4851,8 @@ const _camTargetVec = new THREE.Vector3();
     function toggleBag() {
       const m = document.getElementById('bagModal');
       if (m.classList.contains('hidden')) {
-        if (!document.getElementById('craftModal').classList.contains('hidden')) return;
+        document.getElementById('marketModal').classList.add('hidden');
+        document.getElementById('craftModal').classList.add('hidden');
         renderBag();
         m.classList.remove('hidden');
         AudioSys.click();
@@ -4894,8 +4895,8 @@ const _camTargetVec = new THREE.Vector3();
       updateHUD(); renderMarket(); renderBag();
     }
 
-    // ---------- Market (tabbed, sorted, minimalist permanent gear & deals) ----------
-    let marketTab = 'deals'; // 'deals' | 'gear' | 'mounts' | 'exchange'
+    // ---------- Market (tabbed, sorted, minimalist permanent gear, deals & crafting) ----------
+    let marketTab = 'deals'; // 'deals' | 'gear' | 'mounts' | 'craft' | 'exchange'
     function renderMarket() {
       const list = document.getElementById('marketList');
       if (!list) return;
@@ -4927,9 +4928,10 @@ const _camTargetVec = new THREE.Vector3();
         <span class="mkt-res-pill"><b>${player.silk || 0}</b>Silk</span>
         <span class="mkt-res-pill amber"><b>${player.embers || 0}</b>Ember</span>
       </div>`;
+      const canCraftAny = getRecipes().some(r => r.can);
       const tabsHtml = `<div class="mkt-tabs" role="tablist">
-        ${[['deals', 'Deals'], ['gear', 'Gear'], ['mounts', 'Mounts'], ['exchange', 'Exchange']].map(([id, label]) =>
-          `<button type="button" role="tab" aria-selected="${marketTab === id}" class="mkt-tab${marketTab === id ? ' active' : ''}" data-mkt-tab="${id}">${label}</button>`
+        ${[['deals', 'Deals'], ['gear', 'Gear'], ['mounts', 'Mounts'], ['craft', 'Craft'], ['exchange', 'Exchange']].map(([id, label]) =>
+          `<button type="button" role="tab" aria-selected="${marketTab === id}" class="mkt-tab${marketTab === id ? ' active' : ''}" data-mkt-tab="${id}">${label}${id === 'craft' && canCraftAny ? '<span class="mkt-tab-dot" aria-hidden="true"></span>' : ''}</button>`
         ).join('')}
       </div>`;
 
@@ -5000,6 +5002,24 @@ const _camTargetVec = new THREE.Vector3();
               <button type="button" class="mkt-btn${btnCls}" data-mount-id="${mt.id}" ${(owned && active) || (!owned && !canBuy) ? 'disabled' : ''}>${btnLabel}</button>
             </div>`;
           }).join('') + `</div>`;
+      } else if (marketTab === 'craft') {
+        const sortedRecipes = [...getRecipes()].sort((a, b) => {
+          const rank = (r) => r.can ? 0 : (r.done ? 2 : 1);
+          return rank(a) - rank(b);
+        });
+        bodyHtml = `<div class="mkt-section-label">Workbench Recipes · U</div><div class="mkt-items">` +
+          sortedRecipes.map(r => `
+            <div class="mkt-row${r.can ? ' ready' : ''}${r.done ? ' owned' : ''}">
+              <div class="mkt-row-left">
+                <div class="mkt-icon">${r.icon}</div>
+                <div class="mkt-info">
+                  <div class="mkt-title">${r.name}</div>
+                  <div class="mkt-meta">${r.desc}</div>
+                  <div class="mkt-status ${r.can ? 'ok' : (r.done ? '' : 'miss')}">${r.done ? 'Built' : r.cost}</div>
+                </div>
+              </div>
+              <button type="button" class="mkt-btn${r.can ? ' primary' : ''}" data-craft-id="${r.id}" ${r.can ? '' : 'disabled'}>${r.done ? 'Done' : 'Craft'}</button>
+            </div>`).join('') + `</div>`;
       } else {
         const chestFull = (player.mysticGear || []).length >= MYSTIC_GEAR_CAP;
         const chestCanMats = !chestFull && canAffordCost(player, MYSTERY_CHEST_MATS);
@@ -5072,6 +5092,17 @@ const _camTargetVec = new THREE.Vector3();
           updateHUD(); renderMarket(); renderBag();
         });
       });
+      list.querySelectorAll('[data-craft-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const r = getRecipes().find(x => x.id === btn.dataset.craftId);
+          if (!r || !r.can) return;
+          AudioSys.craft();
+          r.action();
+          checkChapterProgress();
+          updateHUD();
+          renderMarket();
+        });
+      });
       list.querySelectorAll('[data-chest]').forEach(btn => {
         btn.addEventListener('click', () => rollMysteryChest(btn.dataset.chest === 'embers'));
       });
@@ -5087,10 +5118,21 @@ const _camTargetVec = new THREE.Vector3();
         });
       });
     }
-    function toggleMarket() {
+    function toggleMarket(forcedTab) {
       const m = document.getElementById('marketModal');
-      if (m.classList.contains('hidden')) {
+      const isOpen = !m.classList.contains('hidden');
+      if (isOpen && forcedTab && marketTab !== forcedTab) {
+        marketTab = forcedTab;
+        if (forcedTab === 'craft') tutorialDone.craft = true;
+        renderMarket();
+        AudioSys.click();
+        return;
+      }
+      if (!isOpen) {
+        if (forcedTab) marketTab = forcedTab;
+        if (marketTab === 'craft') tutorialDone.craft = true;
         document.getElementById('bagModal').classList.add('hidden');
+        document.getElementById('craftModal').classList.add('hidden');
         renderMarket();
         m.classList.remove('hidden');
         AudioSys.click();
@@ -5102,38 +5144,13 @@ const _camTargetVec = new THREE.Vector3();
 
     function openCraftModal() {
       if (gameMode !== 'playing') return;
+      marketTab = 'craft';
+      tutorialDone.craft = true;
       document.getElementById('bagModal').classList.add('hidden');
-      document.getElementById('marketModal').classList.add('hidden');
+      document.getElementById('craftModal').classList.add('hidden');
       AudioSys.click();
-      const list = document.getElementById('craftList');
-      list.innerHTML = '';
-      getRecipes().forEach(r => {
-        const row = document.createElement('div');
-        row.className = 'recipe-row' + (r.can ? ' can-craft' : '');
-        row.innerHTML = `
-          <div style="display:flex; gap:11px; align-items:center; min-width:0;">
-            <span style="font-size:26px;">${r.icon}</span>
-            <div style="min-width:0;">
-              <div style="font-size:13px; font-weight:750; color:#f3f1ea;">${r.name}</div>
-              <div style="font-size:11.5px; color:#a7b8ad; line-height:1.45; margin-top:2px;">${r.desc}</div>
-              <div style="font-size:11px; font-weight:700; margin-top:5px; color:${r.done ? '#e3b959' : '#93a89c'};">${r.done ? 'Built' : r.cost}</div>
-            </div>
-          </div>
-          <button class="craft-btn" ${r.can ? '' : 'disabled'}>${r.done ? 'Done' : 'Craft'}</button>
-        `;
-        const btn = row.querySelector('button');
-        if (r.can) {
-          btn.addEventListener('click', () => {
-            AudioSys.craft();
-            r.action();
-            checkChapterProgress();
-            updateHUD();
-            openCraftModal();
-          });
-        }
-        list.appendChild(row);
-      });
-      document.getElementById('craftModal').classList.remove('hidden');
+      renderMarket();
+      document.getElementById('marketModal').classList.remove('hidden');
     }
 
     function eatFood() {
@@ -5610,7 +5627,7 @@ const _camTargetVec = new THREE.Vector3();
       // 6. Chop Pine Tree
       for (const t of trees) {
         if (t.alive && Math.hypot(player.x - t.x, player.z - t.z) < 3.2) {
-          const dmg = (player.activeTool === 2 && player.hasAxe) ? 2 : 1;
+          const dmg = player.hasAxe ? 2 : 1;
           t.hp -= dmg;
           t.shake = 0.24;
           AudioSys.chop();
@@ -5731,45 +5748,34 @@ const _camTargetVec = new THREE.Vector3();
         dual: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4"/><path d="M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4"/></svg>',
         axe: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5l5 5c-2.5 2-5.5 2.5-8 1l-3-3c1.5-2.5 3.5-4.5 6-3z"/><path d="M11 11L4 18"/><path d="M14.5 8.5L16.5 6.5"/></svg>',
       };
-      const knifeKey = ['fist', 'stone', 'knife', 'blade'][player.knifeTier] || 'fist';
-      const knifeIconEl = document.getElementById('slotKnifeIcon');
-      if (knifeIconEl && knifeIconEl.dataset.svgKey !== knifeKey) {
-        knifeIconEl.dataset.svgKey = knifeKey;
-        knifeIconEl.innerHTML = SVG_HOTBAR[knifeKey];
-      }
-      document.getElementById('slotKnifeLabel').textContent = ['Fist', 'Stone', 'Knife', 'Blade'][player.knifeTier];
-
       const knifeSlot = document.getElementById('slotKnife');
-      const axeSlot = document.getElementById('slotAxe');
-      const axeIconEl = document.getElementById('slotAxeIcon');
-      const axeLabelEl = document.getElementById('slotAxeLabel');
+      const knifeIconEl = document.getElementById('slotKnifeIcon');
+      const knifeLabelEl = document.getElementById('slotKnifeLabel');
       const eqWeapon = equippedWeaponDef();
       const hasSword = !!eqWeapon || (player.swordTier || 0) > 0;
-      const showSword = hasSword && !(player.activeTool === 2 && player.hasAxe);
-      // Hide redundant Knife slot once player owns/equips a sword
+      const usingAxeTool = player.activeTool === 2 && player.hasAxe;
+      let slotKey = ['fist', 'stone', 'knife', 'blade'][player.knifeTier] || 'fist';
+      let slotLabel = ['Fist', 'Stone', 'Knife', 'Blade'][player.knifeTier];
+      if (usingAxeTool) {
+        slotKey = 'axe';
+        slotLabel = 'Axe';
+      } else if (hasSword) {
+        const isDual = eqWeapon && eqWeapon.name.toLowerCase().includes('dual');
+        const isAxeW = eqWeapon && eqWeapon.name.toLowerCase().includes('axe');
+        slotKey = isDual ? 'dual' : isAxeW ? 'axe' : 'blade';
+        slotLabel = eqWeapon
+          ? (isDual ? 'Dual' : eqWeapon.name.toLowerCase().includes('katana') ? 'Katana' : isAxeW ? 'Axe' : 'Sword')
+          : 'Sword';
+      }
+      if (knifeIconEl && knifeIconEl.dataset.svgKey !== slotKey) {
+        knifeIconEl.dataset.svgKey = slotKey;
+        knifeIconEl.innerHTML = SVG_HOTBAR[slotKey];
+      }
+      if (knifeLabelEl) knifeLabelEl.textContent = slotLabel;
       if (knifeSlot) {
-        knifeSlot.classList.toggle('hidden', hasSword);
-        knifeSlot.classList.toggle('active', !hasSword && player.activeTool === 1);
+        knifeSlot.classList.remove('hidden');
+        knifeSlot.classList.add('active');
       }
-      if (axeIconEl && axeLabelEl) {
-        if (showSword) {
-          const isDual = eqWeapon && eqWeapon.name.toLowerCase().includes('dual');
-          const isAxeW = eqWeapon && eqWeapon.name.toLowerCase().includes('axe');
-          const wKey = isDual ? 'dual' : isAxeW ? 'axe' : 'blade';
-          if (axeIconEl.dataset.svgKey !== wKey) { axeIconEl.dataset.svgKey = wKey; axeIconEl.innerHTML = SVG_HOTBAR[wKey]; }
-          const shortName = eqWeapon
-            ? (isDual ? 'Dual' : eqWeapon.name.toLowerCase().includes('katana') ? 'Katana' : isAxeW ? 'Axe' : 'Sword')
-            : 'Sword';
-          axeLabelEl.textContent = shortName;
-        } else {
-          if (axeIconEl.dataset.svgKey !== 'axe') { axeIconEl.dataset.svgKey = 'axe'; axeIconEl.innerHTML = SVG_HOTBAR.axe; }
-          axeLabelEl.textContent = 'Axe';
-        }
-      }
-      axeSlot.classList.toggle('locked', !player.hasAxe && !hasSword);
-      axeSlot.classList.toggle('active', (player.activeTool === 2 && player.hasAxe) || showSword);
-      const axeKeyEl = axeSlot.querySelector('.sk');
-      if (axeKeyEl) axeKeyEl.textContent = hasSword ? '1' : '2';
 
       // Safe-zone indicator: inside the line is safe; outside at night is danger
       const zoneEl = document.getElementById('hudZoneLabel');
@@ -5792,9 +5798,14 @@ const _camTargetVec = new THREE.Vector3();
       document.getElementById('hudExpText').textContent = player.level >= LEVEL_CAP ? 'MAX' : `${Math.floor(player.exp)} / ${player.nextExp}`;
       document.getElementById('hudExpArc').style.strokeDasharray = `${(52.8 * (player.level >= LEVEL_CAP ? 1 : Math.max(0, Math.min(1, player.exp / player.nextExp)))).toFixed(1)} 100`;
 
-      document.getElementById('hudFoodCount').textContent = player.food;
-      document.getElementById('hudWoodCount').textContent = player.wood;
-      document.getElementById('hudStoneCount').textContent = player.stone;
+      const foodCountEl = document.getElementById('hudFoodCount');
+      if (foodCountEl) foodCountEl.textContent = player.food;
+      const foodBtnEl = document.getElementById('slotFood');
+      if (foodBtnEl) foodBtnEl.classList.toggle('empty', (player.food || 0) <= 0);
+      const woodCountEl = document.getElementById('hudWoodCount');
+      if (woodCountEl) woodCountEl.textContent = player.wood;
+      const stoneCountEl = document.getElementById('hudStoneCount');
+      if (stoneCountEl) stoneCountEl.textContent = player.stone;
       const strip = document.getElementById('buffStrip');
       if (strip) {
         const pills = [];
@@ -5803,32 +5814,29 @@ const _camTargetVec = new THREE.Vector3();
         strip.innerHTML = pills.join('');
       }
       if (!document.getElementById('bagModal').classList.contains('hidden') && bagKey() !== lastBagKey) renderBag();
-      // Update compact unlockable Skill Bar (hidden at Lv 1-3, shows only unlocked skills!)
-      const skillBar = document.getElementById('skillBar');
-      if (skillBar) {
-        const unlocked = getUnlockedSkills(player.level);
-        const showSkills = unlocked.length > 0 && gameMode === 'playing';
-        skillBar.classList.toggle('hidden', !showSkills);
-        document.body.classList.toggle('has-skills', showSkills);
-        for (const def of SKILL_DEFS) {
-          const btn = document.getElementById(`skillBtn_${def.id}`);
-          if (!btn) continue;
-          const isOpen = player.level >= def.reqLevel;
-          btn.classList.toggle('hidden', !isOpen);
-          if (!isOpen) continue;
-          const cd = skillCooldowns[def.id] || 0;
-          btn.classList.toggle('on-cd', cd > 0);
-          const fill = btn.querySelector('.skill-cd-fill');
-          const txt = btn.querySelector('.skill-cd-txt');
-          if (fill) fill.style.height = cd > 0 ? `${Math.min(100, (cd / def.cooldownSec) * 100).toFixed(1)}%` : '0%';
-          if (txt) txt.textContent = cd > 0 ? String(Math.ceil(cd)) : '';
-        }
+      // Update all 4 inline skills in the combat hotbar (visible even when locked!)
+      for (const def of SKILL_DEFS) {
+        const btn = document.getElementById(`skillBtn_${def.id}`);
+        if (!btn) continue;
+        const isOpen = player.level >= def.reqLevel;
+        btn.classList.toggle('locked', !isOpen);
+        btn.classList.toggle('unlocked', isOpen);
+        const label = btn.querySelector('.sl');
+        if (label) label.textContent = isOpen ? def.shortName : `Lv ${def.reqLevel}`;
+        const cd = isOpen ? (skillCooldowns[def.id] || 0) : 0;
+        btn.classList.toggle('on-cd', cd > 0);
+        const fill = btn.querySelector('.skill-cd-fill');
+        const txt = btn.querySelector('.skill-cd-txt');
+        if (fill) fill.style.height = cd > 0 ? `${Math.min(100, (cd / def.cooldownSec) * 100).toFixed(1)}%` : '0%';
+        if (txt) txt.textContent = cd > 0 ? String(Math.ceil(cd)) : '';
+        btn.title = isOpen ? `${def.name} (${def.key})` : `${def.name} (${def.key}) · Unlocks at Lv ${def.reqLevel}`;
       }
       if (!document.getElementById('marketModal').classList.contains('hidden') && player.dailyClaimed.day !== dayNumber) renderMarket();
       renderDailyGoals();
 
       const canCraftAny = getRecipes().some(r => r.can);
-      document.getElementById('openCraftBtn').classList.toggle('upgrade-glow', canCraftAny);
+      const marketBtnEl = document.getElementById('marketBtn');
+      if (marketBtnEl) marketBtnEl.classList.toggle('craft-ready', canCraftAny);
 
       // Quest tracker
       let qTitle = '', qDesc = '', cur = 0, max = 1;
@@ -7162,22 +7170,16 @@ const _camTargetVec = new THREE.Vector3();
         renderBuildPalette();
       }
       if (k === 'g' && !e.repeat && gameMode === 'playing') { AudioSys.init(); toggleMount(); }
-      if (k === 'u' && !e.repeat && gameMode === 'playing') {
-        const cm = document.getElementById('craftModal');
-        if (cm.classList.contains('hidden')) openCraftModal();
-        else cm.classList.add('hidden');
-      }
+      if (k === 'u' && !e.repeat && gameMode === 'playing') toggleMarket('craft');
       if (k === '1') {
-        const hasSwordNow = !!equippedWeaponDef() || (player.swordTier || 0) > 0;
-        player.activeTool = hasSwordNow ? 2 : 1;
+        player.activeTool = 1;
         updateHeroToolVisual();
         updateHUD();
       }
-      if (k === '2' && player.hasAxe) { player.activeTool = 2; updateHeroToolVisual(); updateHUD(); }
-      if (k === '3' && !e.repeat && gameMode === 'playing') castSkill('thunder');
-      if (k === '4' && !e.repeat && gameMode === 'playing') castSkill('frost');
-      if (k === '5' && !e.repeat && gameMode === 'playing') castSkill('ember');
-      if (k === '6' && !e.repeat && gameMode === 'playing') castSkill('dash');
+      if (k === '2' && !e.repeat && gameMode === 'playing') castSkill('thunder');
+      if (k === '3' && !e.repeat && gameMode === 'playing') castSkill('frost');
+      if (k === '4' && !e.repeat && gameMode === 'playing') castSkill('ember');
+      if (k === '5' && !e.repeat && gameMode === 'playing') castSkill('dash');
       if (k === 'escape') { if (buildMode) setBuildMode(false); document.getElementById('craftModal').classList.add('hidden'); document.getElementById('mapModal').classList.add('hidden'); document.getElementById('bagModal').classList.add('hidden'); document.getElementById('marketModal').classList.add('hidden'); window.dispatchEvent(new CustomEvent(SETTINGS_CLOSE_EVENT)); }
     });
     window.addEventListener('keyup', e => {
@@ -7577,21 +7579,17 @@ const _camTargetVec = new THREE.Vector3();
 
     document.getElementById('storyContinueBtn').addEventListener('click', hideStory);
     document.getElementById('storySkipBtn').addEventListener('click', hideStory);
-    document.getElementById('openCraftBtn').addEventListener('click', openCraftModal);
-    document.getElementById('closeCraftBtn').addEventListener('click', () => {
+    const closeCraftBtnEl = document.getElementById('closeCraftBtn');
+    if (closeCraftBtnEl) closeCraftBtnEl.addEventListener('click', () => {
       AudioSys.click();
       document.getElementById('craftModal').classList.add('hidden');
     });
-    document.getElementById('slotKnife').addEventListener('click', () => { player.activeTool = 1; updateHeroToolVisual(); updateHUD(); });
-    document.getElementById('slotAxe').addEventListener('click', () => {
-      if (player.hasAxe || equippedWeaponDef() || (player.swordTier || 0) > 0) {
-        player.activeTool = 2;
-        updateHeroToolVisual();
-        updateHUD();
-      }
-    });
-    document.getElementById('slotFood').addEventListener('click', eatFood);
-    document.getElementById('bagBtn').addEventListener('click', () => { AudioSys.click(); toggleBag(); });
+    const slotKnifeBtn = document.getElementById('slotKnife');
+    if (slotKnifeBtn) slotKnifeBtn.addEventListener('click', () => { player.activeTool = 1; updateHeroToolVisual(); updateHUD(); });
+    const slotFoodBtn = document.getElementById('slotFood');
+    if (slotFoodBtn) slotFoodBtn.addEventListener('click', eatFood);
+    const bagBtnEl = document.getElementById('bagBtn');
+    if (bagBtnEl) bagBtnEl.addEventListener('click', () => { AudioSys.click(); toggleBag(); });
     document.querySelectorAll('[data-skill]').forEach(btn => {
       btn.addEventListener('click', () => castSkill(btn.dataset.skill));
     });

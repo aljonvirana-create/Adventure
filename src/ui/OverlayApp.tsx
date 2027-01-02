@@ -458,26 +458,39 @@ function HudOverlay() {
             }}
           />
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 10,
-              marginTop: 9,
-              fontSize: 10,
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              color: '#93a89c',
-            }}
-          >
-            <span>
+          <div className="hud-tl-stats">
+            <span className="hud-stat-item">
               <span style={{ color: '#dd8a3e' }}>●</span> HUNGER{' '}
               <span id="hudHungerText" style={{ color: '#f3f1ea', letterSpacing: '0.02em' }}>
                 100 / 100
               </span>
             </span>
-            <span>
+            <button
+              id="slotFood"
+              type="button"
+              className="hud-food-btn"
+              title="Eat Food (E)"
+              aria-label="Eat Food"
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 7c-3.5-2.2-7.5.2-7.5 4.8 0 4.8 3.2 8.7 5.8 8.7.9 0 1.3-.5 1.7-.5s.8.5 1.7.5c2.6 0 5.8-3.9 5.8-8.7C19.5 7.2 15.5 4.8 12 7z" />
+                <path d="M12 7V3.5" />
+                <path d="M12.5 5.2c1.8-1.4 3.8-1.4 4.8-.6-1 1.6-2.9 2.2-4.8.6z" />
+              </svg>
+              <span id="hudFoodCount">0</span>
+              <span className="hud-food-key">E</span>
+            </button>
+            <span className="hud-stat-item">
               <span style={{ color: '#5b9bd5' }}>●</span> EXP{' '}
               <span id="hudExpText" style={{ color: '#f3f1ea', letterSpacing: '0.02em' }}>
                 0 / 40
@@ -594,7 +607,7 @@ function HudOverlay() {
                 <path d="M16 6v16" />
               </svg>
             </button>
-            <button id="marketBtn" className="icon-btn" title="Market (K)" aria-label="Market">
+            <button id="marketBtn" className="icon-btn" title="Market & Craft (K / U)" aria-label="Market and Craft">
               <svg
                 width="17"
                 height="17"
@@ -609,6 +622,23 @@ function HudOverlay() {
                 <circle cx="9" cy="21" r="1" />
                 <circle cx="20" cy="21" r="1" />
                 <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+            </button>
+            <button id="bagBtn" className="icon-btn" title="Bag (B)" aria-label="Bag">
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
+                <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+                <path d="M4 13h16" />
               </svg>
             </button>
             <button
@@ -868,45 +898,9 @@ function HudOverlay() {
         {/* Subtle center crosshair (visible ONLY in First-Person POV) */}
         <div id="fpCrosshair" aria-hidden="true" />
 
-        {/* Minimalist Skill Bar (only unlocked skills appear — Lv 4/8/14/22) */}
-        <div id="skillBar" className="skill-bar hidden" aria-label="Skills">
-          <button type="button" id="skillBtn_thunder" className="skill-slot hidden" data-skill="thunder" title="Thunder Storm (3)">
-            <span className="sk">3</span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
-            </svg>
-            <span className="skill-cd-fill" />
-            <span className="skill-cd-txt" />
-          </button>
-          <button type="button" id="skillBtn_frost" className="skill-slot hidden" data-skill="frost" title="Frost Nova (4)">
-            <span className="sk">4</span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" />
-            </svg>
-            <span className="skill-cd-fill" />
-            <span className="skill-cd-txt" />
-          </button>
-          <button type="button" id="skillBtn_ember" className="skill-slot hidden" data-skill="ember" title="Ember Wave (5)">
-            <span className="sk">5</span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3c2 4 6 6 6 11a6 6 0 1 1-12 0c0-2.5 1.2-4.5 2.6-6.2.4 1.6 1.4 2.4 2.4 2.7-.2-2.8.1-5.4 1-7.5z" />
-            </svg>
-            <span className="skill-cd-fill" />
-            <span className="skill-cd-txt" />
-          </button>
-          <button type="button" id="skillBtn_dash" className="skill-slot hidden" data-skill="dash" title="Wind Dash (6)">
-            <span className="sk">6</span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9.6 4.6A2 2 0 1 1 11 8H2M17.6 9.6A2 2 0 1 1 19 13H2M12.6 19.4A2 2 0 1 0 14 16H2" />
-            </svg>
-            <span className="skill-cd-fill" />
-            <span className="skill-cd-txt" />
-          </button>
-        </div>
-
-        {/* Hotbar */}
-        <div className="hotbar hud-glass">
-          <button id="slotKnife" className="slot active">
+        {/* Combat Hotbar: Primary Weapon (1) + All 4 Skills (2–5, locked or unlocked) */}
+        <div className="hotbar hud-glass" aria-label="Combat Hotbar">
+          <button id="slotKnife" type="button" className="slot active" title="Primary Weapon (1)">
             <span className="sk">1</span>
             <span
               id="slotKnifeIcon"
@@ -932,106 +926,74 @@ function HudOverlay() {
               Fist
             </span>
           </button>
-          <button id="slotAxe" className="slot locked">
+          <div className="divider" />
+          <button
+            type="button"
+            id="skillBtn_thunder"
+            className="slot skill-slot locked"
+            data-skill="thunder"
+            title="Thunder Storm (2) · Unlocks Lv 4"
+          >
             <span className="sk">2</span>
-            <span
-              id="slotAxeIcon"
-              className="si"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M14 5l5 5c-2.5 2-5.5 2.5-8 1l-3-3c1.5-2.5 3.5-4.5 6-3z" />
-                <path d="M11 11L4 18" />
-                <path d="M14.5 8.5L16.5 6.5" />
+            <span className="si" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
               </svg>
             </span>
-            <span id="slotAxeLabel" className="sl">
-              Axe
-            </span>
+            <span className="sl">Lv 4</span>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
           </button>
-          <div className="divider" />
-          <button id="slotFood" className="slot" title="Eat Food (E)">
-            <span className="sk">E</span>
-            <span
-              className="si"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 7c-3.5-2.2-7.5.2-7.5 4.8 0 4.8 3.2 8.7 5.8 8.7.9 0 1.3-.5 1.7-.5s.8.5 1.7.5c2.6 0 5.8-3.9 5.8-8.7C19.5 7.2 15.5 4.8 12 7z" />
-                <path d="M12 7V3.5" />
-                <path d="M12.5 5.2c1.8-1.4 3.8-1.4 4.8-.6-1 1.6-2.9 2.2-4.8.6z" />
+          <button
+            type="button"
+            id="skillBtn_frost"
+            className="slot skill-slot locked"
+            data-skill="frost"
+            title="Frost Nova (3) · Unlocks Lv 8"
+          >
+            <span className="sk">3</span>
+            <span className="si" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1" />
               </svg>
             </span>
-            <span id="hudFoodCount" className="sc">
-              0
-            </span>
+            <span className="sl">Lv 8</span>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
           </button>
-          <div className="divider" />
-          <button id="openCraftBtn" className="slot" style={{ width: 64 }}>
-            <span className="sk">U</span>
-            <span
-              className="si"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          <button
+            type="button"
+            id="skillBtn_ember"
+            className="slot skill-slot locked"
+            data-skill="ember"
+            title="Ember Wave (4) · Unlocks Lv 14"
+          >
+            <span className="sk">4</span>
+            <span className="si" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 3c2 4 6 6 6 11a6 6 0 1 1-12 0c0-2.5 1.2-4.5 2.6-6.2.4 1.6 1.4 2.4 2.4 2.7-.2-2.8.1-5.4 1-7.5z" />
               </svg>
             </span>
-            <span className="sl">Craft</span>
+            <span className="sl">Lv 14</span>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
           </button>
-          <button id="bagBtn" className="slot" title="Bag (B)">
-            <span className="sk">B</span>
-            <span
-              className="si"
-              style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
-                <path d="M9 7V5a3 3 0 0 1 6 0v2" />
-                <path d="M4 13h16" />
+          <button
+            type="button"
+            id="skillBtn_dash"
+            className="slot skill-slot locked"
+            data-skill="dash"
+            title="Wind Dash (5) · Unlocks Lv 22"
+          >
+            <span className="sk">5</span>
+            <span className="si" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9.6 4.6A2 2 0 1 1 11 8H2M17.6 9.6A2 2 0 1 1 19 13H2M12.6 19.4A2 2 0 1 0 14 16H2" />
               </svg>
             </span>
-            <span className="sl">Bag</span>
+            <span className="sl">Lv 22</span>
+            <span className="skill-cd-fill" />
+            <span className="skill-cd-txt" />
           </button>
         </div>
 
@@ -1277,7 +1239,7 @@ function GameModals() {
         <div className="modal-card glass market-card">
           <div className="hud-row">
             <div>
-              <h2 style={{ fontSize: 20, fontWeight: 800, color: '#f3f1ea' }}>Market</h2>
+              <h2 style={{ fontSize: 20, fontWeight: 800, color: '#f3f1ea' }}>Market &amp; Craft</h2>
             </div>
             <button id="closeMarketBtn" className="icon-btn" aria-label="Close">
               <CloseIcon />
