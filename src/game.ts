@@ -5638,6 +5638,37 @@ const _camTargetVec = new THREE.Vector3();
       }
     }
 
+    let respawnInterval = null;
+    let isRespawning = false;
+
+    function clearRespawnTimer() {
+      if (respawnInterval !== null) {
+        clearInterval(respawnInterval);
+        respawnInterval = null;
+      }
+      isRespawning = false;
+    }
+
+    function respawnPlayer() {
+      clearRespawnTimer();
+      // Respawn at Cabin Bed if unlocked, otherwise Campfire safe zone
+      const atBed = player.cabinStage >= 3 && !!player.hasCabinBed;
+      player.x = atBed ? CABIN_POS.x + 1.0 : 0;
+      player.z = atBed ? CABIN_POS.z + 0.5 : 3.4;
+      player.y = 0; player.vy = 0; player.grounded = true;
+      player.stance = 'stand'; player.crawling = false; player.sleeping = false; player.swimming = false;
+      player.hp = player.maxHp;
+      player.hunger = Math.max(player.hunger || 0, 45);
+      // Clear active aggro on nearby pack monsters so you aren't spawn-camped
+      for (const m of monsters) { if (m.isPack) m.aggro = false; }
+      document.getElementById('endModal').classList.add('hidden');
+      gameMode = 'playing';
+      AudioSys.click();
+      saveGame(true);
+      addFloatMsg(player.x, 2.6, player.z, atBed ? 'Respawned at Cabin Bed' : 'Respawned at Camp — progress kept!', '#e3b959');
+      updateHUD();
+    }
+
     function showEndModal(victory) {
       endBunnyHop();
       pendingSitTimer = 0;
@@ -5645,15 +5676,40 @@ const _camTargetVec = new THREE.Vector3();
       if (player.mounted) dismountPlayer('', true);
       player.y = 0; player.vy = 0; player.grounded = true;
       player.stance = 'stand'; player.crawling = false; player.sleeping = false; player.swimming = false;
-      gameMode = victory && endlessMode ? 'playing' : 'ended';
-      if (!victory) clearSaveGame(currentWorldKey(), true); // defeat ends this run's saved adventure
-      else saveGame(true);
-      document.getElementById('endIcon').textContent = victory ? '🏆' : '💀';
-      document.getElementById('endTitle').textContent = victory ? 'VICTORY!' : 'DEFEATED';
-      document.getElementById('endDesc').textContent = victory
-        ? 'You conquered the Alpha Forest Boar and claimed the Whispering Woods as your home!'
-        : 'The wilderness overwhelmed you. Rest beside the fire and try again!';
-      document.getElementById('endContinueBtn').style.display = victory ? 'inline-block' : 'none';
+      clearRespawnTimer();
+      // Never wipe the player's save on defeat — respawn cleanly in 5s keeping ALL progress!
+      saveGame(true);
+      if (!victory) {
+        gameMode = 'ended';
+        isRespawning = true;
+        let secs = 5;
+        const iconEl = document.getElementById('endIcon');
+        const titleEl = document.getElementById('endTitle');
+        const descEl = document.getElementById('endDesc');
+        const contBtn = document.getElementById('endContinueBtn');
+        const restartBtn = document.getElementById('endRestartBtn');
+        if (iconEl) iconEl.textContent = '💀';
+        if (titleEl) titleEl.textContent = 'DEFEATED';
+        if (descEl) descEl.textContent = `Respawning safely in ${secs}s… All progress is kept!`;
+        if (contBtn) contBtn.style.display = 'none';
+        if (restartBtn) restartBtn.textContent = 'RESPAWN NOW';
+        document.getElementById('endModal').classList.remove('hidden');
+        respawnInterval = setInterval(() => {
+          secs--;
+          if (secs <= 0) {
+            respawnPlayer();
+            return;
+          }
+          if (descEl) descEl.textContent = `Respawning safely in ${secs}s… All progress is kept!`;
+        }, 1000);
+        return;
+      }
+      gameMode = endlessMode ? 'playing' : 'ended';
+      document.getElementById('endIcon').textContent = '🏆';
+      document.getElementById('endTitle').textContent = 'VICTORY!';
+      document.getElementById('endDesc').textContent = 'You conquered the Alpha Forest Boar and claimed the Whispering Woods as your home!';
+      document.getElementById('endContinueBtn').style.display = 'inline-block';
+      document.getElementById('endRestartBtn').textContent = 'PLAY AGAIN';
       document.getElementById('endModal').classList.remove('hidden');
     }
 
@@ -7651,7 +7707,14 @@ const _camTargetVec = new THREE.Vector3();
       else { camTargetYaw = 0; camPitch = 0.52; camDist = 11.5; AudioSys.click(); }
     });
     document.getElementById('endContinueBtn').addEventListener('click', () => { AudioSys.click(); endlessMode = true; document.getElementById('endModal').classList.add('hidden'); gameMode = 'playing'; });
-    document.getElementById('endRestartBtn').addEventListener('click', () => { AudioSys.click(); initWorld(); gameMode = 'playing'; showStory(1); startTutorial(false); });
+    document.getElementById('endRestartBtn').addEventListener('click', () => {
+      if (isRespawning) { respawnPlayer(); return; }
+      AudioSys.click();
+      initWorld();
+      gameMode = 'playing';
+      showStory(1);
+      startTutorial(false);
+    });
     document.getElementById('tutorialSkipBtn').addEventListener('mousedown', () => { AudioSys.click(); finishTutorial(false); });
     document.getElementById('tutorialSkipBtn').addEventListener('click', () => { AudioSys.click(); finishTutorial(false); });
 
