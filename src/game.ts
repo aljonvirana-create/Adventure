@@ -7637,13 +7637,6 @@ const _camTargetVec = new THREE.Vector3();
       }, selectedHero);
       window.dispatchEvent(new CustomEvent(PROFILE_OPEN_EVENT, { detail: currentProf }));
     };
-    const hudProfileCard = document.getElementById('hudProfileCard');
-    if (hudProfileCard) {
-      hudProfileCard.addEventListener('click', openProfileEditor);
-      hudProfileCard.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProfileEditor(); }
-      });
-    }
     const loginEditProfileBtn = document.getElementById('loginEditProfileBtn');
     if (loginEditProfileBtn) loginEditProfileBtn.addEventListener('click', openProfileEditor);
     window.addEventListener(PROFILE_UPDATED_EVENT, (e: any) => {

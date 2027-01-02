@@ -166,7 +166,7 @@ Vite proxies `/ws` to `server.py`. For production, run `npm run build`, then
   typed name; **New Game** is a two-tap erase. **Export/Import** move the save as a
   `.json` file (`exportSaveFile`, `handleImportFile`).
 - **Bag:** `renderBag()` / `toggleBag()` — inventory modal (`B` key or top-right `#bagBtn` icon next to Market).
-  Wood, Stone, Food (with Eat), and tools (Equip/Equipped state) live here. Food quick-eat (`#slotFood`, `E`) sits beside Hunger inside the top-left profile card so the bottom **combat hotbar** stays purely combat:
+  Wood, Stone, Food (with Eat), and tools (Equip/Equipped state) live here. Food quick-eat (`#slotFood`, `E`) sits as a standalone glass button beside the bottom **combat hotbar** so the combat bar stays purely combat:
   `[1] weapon/tool (Fist/Stone/Knife/Axe/Sword) · [2] Storm · [3] Frost · [4] Ember · [5] Dash` (all 4 skills shown from Lv 1; dimmed with `Lv 4/8/14/22` until unlocked; Iron Axe auto-applies on trees). Counts keep
   the legacy ids `hudWoodCount`/`hudStoneCount` inside the bag list template.
 - **Accounts & servers:** local browser accounts (`wildbound_accounts`, demo hash) with a

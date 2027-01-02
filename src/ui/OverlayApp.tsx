@@ -324,15 +324,8 @@ function HudOverlay() {
           />
         </div>
 
-        {/* Top-left status (clickable to open Survivor Profile) */}
-        <div
-          id="hudProfileCard"
-          className="hud-tl hud-glass"
-          role="button"
-          tabIndex={0}
-          title="Edit Profile (Name & Personality)"
-          aria-label="Edit survivor profile"
-        >
+        {/* Top-left status (display only — profile is edited on login screen) */}
+        <div id="hudProfileCard" className="hud-tl hud-glass">
           <div style={{ display: 'flex', gap: 11, alignItems: 'flex-start' }}>
             <div className="portrait-wrap">
               <svg viewBox="0 0 100 100" fill="none">
@@ -465,31 +458,6 @@ function HudOverlay() {
                 100 / 100
               </span>
             </span>
-            <button
-              id="slotFood"
-              type="button"
-              className="hud-food-btn"
-              title="Eat Food (E)"
-              aria-label="Eat Food"
-            >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 7c-3.5-2.2-7.5.2-7.5 4.8 0 4.8 3.2 8.7 5.8 8.7.9 0 1.3-.5 1.7-.5s.8.5 1.7.5c2.6 0 5.8-3.9 5.8-8.7C19.5 7.2 15.5 4.8 12 7z" />
-                <path d="M12 7V3.5" />
-                <path d="M12.5 5.2c1.8-1.4 3.8-1.4 4.8-.6-1 1.6-2.9 2.2-4.8.6z" />
-              </svg>
-              <span id="hudFoodCount">0</span>
-              <span className="hud-food-key">E</span>
-            </button>
             <span className="hud-stat-item">
               <span style={{ color: '#5b9bd5' }}>●</span> EXP{' '}
               <span id="hudExpText" style={{ color: '#f3f1ea', letterSpacing: '0.02em' }}>
@@ -898,8 +866,43 @@ function HudOverlay() {
         {/* Subtle center crosshair (visible ONLY in First-Person POV) */}
         <div id="fpCrosshair" aria-hidden="true" />
 
-        {/* Combat Hotbar: Primary Weapon (1) + All 4 Skills (2–5, locked or unlocked) */}
-        <div className="hotbar hud-glass" aria-label="Combat Hotbar">
+        {/* Bottom Dock: Standalone Food Quick-Eat (E) + Combat Hotbar (1–5) */}
+        <div className="hotbar-dock">
+          <div className="food-dock hud-glass">
+            <button
+              id="slotFood"
+              type="button"
+              className="slot food-slot"
+              title="Eat Food (E)"
+              aria-label="Eat Food"
+            >
+              <span className="sk">E</span>
+              <span
+                className="si"
+                style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 7c-3.5-2.2-7.5.2-7.5 4.8 0 4.8 3.2 8.7 5.8 8.7.9 0 1.3-.5 1.7-.5s.8.5 1.7.5c2.6 0 5.8-3.9 5.8-8.7C19.5 7.2 15.5 4.8 12 7z" />
+                  <path d="M12 7V3.5" />
+                  <path d="M12.5 5.2c1.8-1.4 3.8-1.4 4.8-.6-1 1.6-2.9 2.2-4.8.6z" />
+                </svg>
+              </span>
+              <span id="hudFoodCount" className="sc">
+                0
+              </span>
+            </button>
+          </div>
+          <div className="hotbar hud-glass" aria-label="Combat Hotbar">
           <button id="slotKnife" type="button" className="slot active" title="Primary Weapon (1)">
             <span className="sk">1</span>
             <span
@@ -995,6 +998,7 @@ function HudOverlay() {
             <span className="skill-cd-fill" />
             <span className="skill-cd-txt" />
           </button>
+          </div>
         </div>
 
         {/* Touch Controls (Analog Joystick + Right-Thumb Action Cluster) */}

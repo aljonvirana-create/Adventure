@@ -138,27 +138,12 @@
 
     /* In-game HUD */
     #gameHUD { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
-    .hud-tl { position: fixed; top: 18px; left: 18px; width: 274px; border-radius: 16px; padding: 13px 15px 11px; pointer-events: auto; background: rgba(20, 22, 26, 0.84); }
+    .hud-tl { position: fixed; top: 18px; left: 18px; width: 250px; border-radius: 16px; padding: 13px 15px 11px; pointer-events: auto; background: rgba(20, 22, 26, 0.84); }
     .hud-tl-stats {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      margin-top: 9px; font-size: 9.5px; font-weight: 700; letter-spacing: 0.06em; color: #93a89c;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-top: 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #93a89c;
     }
     .hud-stat-item { white-space: nowrap; }
-    .hud-food-btn {
-      display: inline-flex; align-items: center; gap: 4px;
-      height: 24px; padding: 0 8px; border-radius: 999px;
-      border: 1px solid rgba(227, 185, 89, 0.42);
-      background: rgba(227, 185, 89, 0.12);
-      color: #f3f1ea; font-size: 10.5px; font-weight: 800; line-height: 1;
-      cursor: pointer; pointer-events: auto; flex-shrink: 0;
-      transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
-    }
-    .hud-food-btn:hover:not(.empty) { border-color: #e3b959; background: rgba(227, 185, 89, 0.22); transform: translateY(-1px); }
-    .hud-food-btn.empty { opacity: 0.45; border-color: rgba(243, 241, 234, 0.14); background: rgba(243, 241, 234, 0.04); }
-    .hud-food-btn svg { color: #e3b959; flex-shrink: 0; }
-    .hud-food-btn.empty svg { color: #93a89c; }
-    .hud-food-key { font-size: 8.5px; font-weight: 800; color: #e3b959; opacity: 0.85; padding-left: 2px; border-left: 1px solid rgba(243,241,234,0.16); }
-    .hud-food-btn.empty .hud-food-key { color: #93a89c; }
     .hud-tr { position: fixed; top: 18px; right: 18px; width: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; pointer-events: auto; }
     .hud-tr > div:first-child { gap: 4px !important; flex-wrap: nowrap; }
     .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -215,9 +200,39 @@
       pointer-events: none;
     }
 
-    /* Hotbar */
-    .hotbar {
+    /* Bottom Dock: standalone Food quick-eat pill + pure Combat Hotbar */
+    .hotbar-dock {
       position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 10px;
+      pointer-events: none; z-index: 24;
+    }
+    .food-dock {
+      border-radius: 20px; padding: 10px;
+      display: flex; align-items: center;
+      pointer-events: auto;
+    }
+    .food-dock .food-slot {
+      color: #f3f1ea;
+      border-color: rgba(227, 185, 89, 0.38);
+      background: rgba(227, 185, 89, 0.08);
+    }
+    .food-dock .food-slot svg { color: #dd8a3e; }
+    .food-dock .food-slot:hover:not(.empty) {
+      border-color: rgba(227, 185, 89, 0.72);
+      background: rgba(227, 185, 89, 0.16);
+      transform: translateY(-2px);
+    }
+    .food-dock .food-slot.empty {
+      color: #829489;
+      border-color: rgba(243, 241, 234, 0.09);
+      background: rgba(243, 241, 234, 0.03);
+      cursor: default;
+    }
+    .food-dock .food-slot.empty svg { color: #829489; opacity: 0.55; }
+    .food-dock .food-slot.empty .sc { color: #829489; }
+    .food-dock .food-slot .sc { color: #f3f1ea; }
+    .hotbar {
+      position: relative;
       border-radius: 20px; padding: 10px; display: flex; align-items: center; gap: 10px;
       pointer-events: auto;
     }
@@ -657,12 +672,15 @@
         left: 10px; right: 10px;
         bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 23;
       }
-      .hotbar {
+      .hotbar-dock {
         bottom: calc(8px + env(safe-area-inset-bottom));
-        max-width: calc(100vw - 12px); gap: 5px; padding: 6px;
-        border-radius: 16px; z-index: 24;
+        max-width: calc(100vw - 12px); gap: 6px; z-index: 24;
       }
-      .hotbar .slot { width: 52px; height: 54px; border-radius: 13px; }
+      .food-dock { padding: 6px; border-radius: 16px; }
+      .hotbar {
+        gap: 5px; padding: 6px; border-radius: 16px;
+      }
+      .food-dock .slot, .hotbar .slot { width: 52px; height: 54px; border-radius: 13px; }
       .slot .si { font-size: 19px; }
       .slot .sl { font-size: 9px; letter-spacing: 0.06em; }
       .slot .sk { top: 3px; left: 5px; font-size: 9px; }
@@ -691,8 +709,14 @@
       .hud-tr > div:first-child { gap: 2px !important; }
       .hud-tr .icon-btn { width: 24px; }
       .hud-tr > div:first-child > div:first-child { padding: 7px 9px !important; }
+      .hotbar-dock { gap: 4px; }
+      .food-dock { padding: 5px; }
       .hotbar { gap: 3px; padding: 5px; }
-      .hotbar .slot { width: 48px; height: 52px; }
+      .food-dock .slot, .hotbar .slot { width: 48px; height: 52px; }
+    }
+
+    @media (max-width: 720px) and (orientation: landscape) {
+      .hotbar-dock { left: calc(50% - 16px); gap: 5px; }
     }
 
     /* Mobile landscape HUD (horizontal phones, safe-area aware, wide open center viewport) */
@@ -714,15 +738,13 @@
       .hud-tl {
         top: max(8px, env(safe-area-inset-top));
         left: max(10px, env(safe-area-inset-left));
-        width: min(226px, 33vw);
+        width: min(210px, 31vw);
         padding: 9px 11px 8px; border-radius: 14px;
       }
       .hud-tl .portrait-wrap { width: 44px; height: 44px; flex-shrink: 0; }
       .hud-tl .portrait-face { font-size: 20px; }
       .hud-tl .lvl-badge { width: 18px; height: 18px; font-size: 9px; }
-      .hud-tl-stats { margin-top: 6px; font-size: 9px; gap: 4px; }
-      .hud-food-btn { height: 26px; padding: 0 7px; font-size: 10px; }
-      .hud-food-key { display: none; }
+      .hud-tl-stats { margin-top: 6px; font-size: 9px; gap: 6px; }
       #hudZoneLabel { margin-top: 4px !important; font-size: 9.5px !important; }
 
       .hud-tr {
@@ -762,11 +784,17 @@
       }
       #chatInput { min-height: 36px; font-size: 12px; padding: 6px 10px; }
 
-      .hotbar {
+      .hotbar-dock {
         bottom: max(8px, env(safe-area-inset-bottom));
-        padding: 5px 6px; gap: 4px; border-radius: 14px; z-index: 24;
+        left: 50%;
+        gap: 6px;
+        z-index: 24;
       }
-      .hotbar .slot { width: 46px; height: 46px; border-radius: 11px; }
+      .food-dock { padding: 5px; border-radius: 14px; }
+      .hotbar {
+        padding: 5px 6px; gap: 4px; border-radius: 14px;
+      }
+      .food-dock .slot, .hotbar .slot { width: 46px; height: 46px; border-radius: 11px; }
       .slot .si { font-size: 17px; }
       .slot .sl { font-size: 8.5px; letter-spacing: 0.05em; }
       .slot .sk { top: 2px; left: 4px; font-size: 8.5px; }
@@ -1253,15 +1281,9 @@
   background: rgba(224, 84, 78, 0.14);
 }
 
-/* Survivor Profile tab, clickable HUD profile card & locked login name hint */
+/* Top-left HUD profile card is display-only (profile editing lives on the login screen) */
 #hudProfileCard {
-  cursor: pointer;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-#hudProfileCard:hover,
-#hudProfileCard:focus-visible {
-  border-color: rgba(227, 185, 89, 0.58);
-  outline: none;
+  cursor: default;
 }
 .settings-tabs {
   display: grid;
